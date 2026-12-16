@@ -2,7 +2,7 @@ name: 기상청 날씨 갱신
 
 on:
   schedule:
-    - cron: '*/10 * * * *'   # 10분마다 (GitHub 사정에 따라 몇 분 늦어질 수 있음)
+    - cron: '3-59/10 * * * *'   # 10분마다(3,13,23분…). 정각은 GitHub가 붐벼서 피함. 늦어지거나 건너뛸 수 있음
   workflow_dispatch:          # Actions 탭에서 수동 실행
 
 permissions:
@@ -25,7 +25,7 @@ jobs:
           LAT: '34.7700'   # 영암군 삼호읍 나불로 235 부근
           LON: '126.4550'
           AREA_NAME: '영암 삼호읍'
-          AIR_STATIONS: '삼호읍,용당동,부흥동'
+          AIR_STATIONS: '대불,용당동,부흥동'   # 대불산단 측정소가 공장과 가장 가까움
           OUT: ${{ runner.temp }}/weather.json
         run: node scripts/fetch-kma.mjs
 
