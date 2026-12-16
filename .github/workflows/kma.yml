@@ -1,0 +1,45 @@
+name: 기상청 날씨 갱신
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'   # 10분마다 (GitHub 사정에 따라 몇 분 늦어질 수 있음)
+  workflow_dispatch:          # Actions 탭에서 수동 실행
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kma
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 기상청·에어코리아 자료 받기
+        env:
+          KMA_KEY: ${{ secrets.KMA_KEY }}
+          LAT: '34.8118'
+          LON: '126.3922'
+          AREA_NAME: '목포'
+          AIR_STATIONS: '용당동,부흥동,연산동'
+          OUT: ${{ runner.temp }}/weather.json
+        run: node scripts/fetch-kma.mjs
+
+      - name: data 브랜치에 weather.json 올리기
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ ! -f "$RUNNER_TEMP/weather.json" ]; then echo '새 자료 없음, 건너뜀'; exit 0; fi
+          mkdir -p "$RUNNER_TEMP/pub" && mv "$RUNNER_TEMP/weather.json" "$RUNNER_TEMP/pub/"
+          cd "$RUNNER_TEMP/pub"
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add weather.json
+          git commit -q -m "weather $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${REPO}.git" data
