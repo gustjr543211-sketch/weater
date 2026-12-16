@@ -23,6 +23,7 @@
 
   /* ---- 머리글 ---- */
   .brand { font-size: 60px; font-weight: 900; letter-spacing: -1px; color: #0b2e66; }
+  .brand .src { font-size: 24px; font-weight: 700; color: #8796ad; letter-spacing: 0; margin-top: 8px; }
   .brand small { display: block; font-size: 30px; font-weight: 700; color: #1e88ff; letter-spacing: 2px; margin-bottom: 6px; }
   .live { display: inline-block; position: relative; top: -6px; background: #ff3d6e; color: #fff; font-size: 24px; font-weight: 800; padding: 6px 16px; border-radius: 30px; margin-left: 14px; vertical-align: middle; }
   .live i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #fff; margin-right: 8px; vertical-align: 2px; -webkit-animation: blink 1.4s infinite; animation: blink 1.4s infinite; }
@@ -94,14 +95,14 @@
   .daily .d .lo { width: 90px; text-align: right; font-size: 34px; font-weight: 800; color: #1e88ff; }
   .daily .d .hi { width: 90px; text-align: right; font-size: 34px; font-weight: 900; color: #ff5a1f; }
 
-  .foot { margin-top: auto; padding-top: 16px; font-size: 22px; font-weight: 600; color: #7a8ba5; }
+  .foot { margin-top: auto; padding-top: 14px; font-size: 20px; white-space: nowrap; font-weight: 600; color: #7a8ba5; }
   .err { color: #ff3d6e; font-weight: 800; }
 </style>
 </head>
 <body>
 <div id="stage">
   <div class="row between center">
-    <div class="brand"><small>WEATHER</small>오늘의 날씨<span class="live"><i></i>LIVE</span></div>
+    <div class="brand"><small>WEATHER</small>오늘의 날씨<span class="live"><i></i>LIVE</span><div class="src" id="srcLine">&nbsp;</div></div>
     <div class="clock"><div class="date" id="date">-</div><div class="time" id="time">--:--</div></div>
   </div>
 
@@ -166,17 +167,20 @@
   <div class="sec-title">주간 예보</div>
   <div class="daily" id="daily"></div>
 
-  <div class="foot row between"><span id="updated">날씨 정보를 불러오는 중…</span><span>Weather data by Open-Meteo.com</span></div>
+  <div class="foot row between"><span id="updated">날씨 정보를 불러오는 중…</span><span id="credit">&nbsp;</span></div>
 </div>
 
 <script>
 /* ===================== 설정 ===================== */
-var APP_VERSION = '2026-12-16.3'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
+var APP_VERSION = '2026-12-16.4'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
 var CONFIG = {
-  LAT: 34.8118,          // 위도 (목포시)  ← 공장 위치에 맞게 바꿔도 됨
+  LAT: 34.8118,          // 위도 (목포시)  ← kma.yml 의 LAT 와 같게
   LON: 126.3922,         // 경도 (목포시)
-  REFRESH_MIN: 10,       // 날씨 새로고침 간격(분)
-  CACHE_KEY: 'dsw_weather_v1'
+  AREA: '목포',          // 출처 문구에 표시할 지역 이름
+  REFRESH_MIN: 10,       // 새로고침 간격(분)
+  KMA_URL: 'https://raw.githubusercontent.com/gustjr543211-sketch/weater/data/weather.json', // GitHub Actions 가 10분마다 갱신
+  KMA_MAX_AGE_MIN: 180,  // 기상청 자료가 이보다 오래되면 Open-Meteo 로 대체
+  CACHE_KEY: 'dsw_weather_v2'
 };
 
 /* ===================== 공통 ===================== */
@@ -267,12 +271,48 @@ function pmGrade(v, t) { // 환경부 기준
 function uvGrade(v) { return v < 3 ? ['낮음', '#00b386'] : v < 6 ? ['보통', '#e6a800'] : v < 8 ? ['높음', '#ff8a00'] : v < 11 ? ['매우높음', '#ff3d6e'] : ['위험', '#8a4dff']; }
 function r1(v) { return Math.round(v * 10) / 10; }
 
+/* ===================== 기상청 자료 해석 ===================== */
+// 하늘상태(SKY) 1 맑음, 3 구름많음, 4 흐림 / 강수형태(PTY) 1 비, 2 비·눈, 3 눈, 4 소나기, 5 빗방울, 6 빗방울·눈날림, 7 눈날림
+function kInfo(sky, pty, lgt) {
+  sky = +sky; pty = +pty;
+  if (+lgt > 0) return ['뇌우', 'thunder'];
+  if (pty === 1) return ['비', 'rain'];
+  if (pty === 2) return ['비 또는 눈', 'snow'];
+  if (pty === 3) return ['눈', 'snow'];
+  if (pty === 4) return ['소나기', 'rain'];
+  if (pty === 5) return ['빗방울', 'rain'];
+  if (pty === 6) return ['빗방울·눈날림', 'snow'];
+  if (pty === 7) return ['눈날림', 'snow'];
+  if (sky === 1) return ['맑음', 'sun'];
+  if (sky === 3) return ['구름 많음', 'partly'];
+  if (sky === 4) return ['흐림', 'cloud'];
+  return null;
+}
+function num(v) { if (v === undefined || v === null || v === '' || v === '-') return null; var n = parseFloat(v); return isNaN(n) ? null : n; }
+// 체감온도 (기상청 산출식: 겨울 10~4월 바람 기준, 여름 5~9월 습도 기준)
+function feelsLike(t, v, rh, month) {
+  if (t === null) return null;
+  if (month >= 5 && month <= 9 && rh !== null) {
+    var tw = t * Math.atan(0.151977 * Math.sqrt(rh + 8.313659)) + Math.atan(t + rh) - Math.atan(rh - 1.67633) +
+      0.00391838 * Math.pow(rh, 1.5) * Math.atan(0.023101 * rh) - 4.686035;
+    return -0.2442 + 0.55399 * tw + 0.45535 * t - 0.0022 * tw * tw + 0.00278 * tw * t + 3.0;
+  }
+  var k = (v || 0) * 3.6;
+  if (t > 10 || k < 4.8) return t;
+  var p = Math.pow(k, 0.16);
+  return 13.12 + 0.6215 * t - 11.37 * p + 0.3965 * p * t;
+}
+
 /* ===================== 데이터 가져오기 ===================== */
 function getJSON(url, ok, fail) {
   var x = new XMLHttpRequest();
   x.open('GET', url, true);
   x.timeout = 15000;
-  x.onload = function () { if (x.status === 200) { try { ok(JSON.parse(x.responseText)); } catch (e) { fail(e); } } else fail(x.status); };
+  x.onload = function () {
+    if (x.status !== 200) { fail(x.status); return; }
+    var j; try { j = JSON.parse(x.responseText); } catch (e) { fail('parse'); return; }
+    ok(j);
+  };
   x.onerror = function () { fail('network'); };
   x.ontimeout = function () { fail('timeout'); };
   x.send();
@@ -286,115 +326,228 @@ var WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=' + CONFIG.LAT + '
 var AQ_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + CONFIG.LAT + '&longitude=' + CONFIG.LON +
   '&current=pm10,pm2_5&timezone=Asia%2FSeoul';
 
-function loadCache() { try { return JSON.parse(localStorage.getItem(CONFIG.CACHE_KEY)); } catch (e) { return null; } }
+function loadCache() { try { return JSON.parse(localStorage.getItem(CONFIG.CACHE_KEY)) || {}; } catch (e) { return {}; } }
 function saveCache(c) { try { localStorage.setItem(CONFIG.CACHE_KEY, JSON.stringify(c)); } catch (e) {} }
 
+var DATA = loadCache(); // { wx, aq, kma, ts, at }
+
 function refresh() {
-  getJSON(WX_URL, function (wx) {
-    getJSON(AQ_URL, function (aq) { done(wx, aq); }, function () { var c = loadCache(); done(wx, c && c.aq); });
-  }, function (e) {
-    var c = loadCache();
-    if (c) { render(c.wx, c.aq); $('updated').innerHTML = '<span class="err">연결 지연 · 마지막 정보 표시 중</span> (' + c.at + ' 기준)'; }
-    else $('updated').innerHTML = '<span class="err">날씨 정보를 불러오지 못했습니다 (' + e + '). 1분 뒤 다시 시도합니다.</span>';
-    setTimeout(refresh, 60000); // 실패하면 1분 뒤 재시도
-  });
+  var left = 3, failed = [];
+  function one(name, url) {
+    getJSON(url, function (j) { DATA[name] = j; finish(); }, function (e) { failed.push(name + ':' + e); finish(); });
+  }
+  function finish() {
+    if (--left > 0) return;
+    var n = kstNow();
+    if (failed.length < 3) { DATA.ts = Date.now(); DATA.at = pad(n.getUTCHours()) + ':' + pad(n.getUTCMinutes()); }
+    saveCache(DATA);
+    DATA.failed = failed;
+    draw();
+    if (failed.length === 3) setTimeout(refresh, 60000); // 전부 실패하면 1분 뒤 재시도
+  }
+  one('wx', WX_URL);
+  one('aq', AQ_URL);
+  one('kma', CONFIG.KMA_URL + '?t=' + Math.floor(Date.now() / 60000));
 }
-function done(wx, aq) {
-  var n = kstNow();
-  var at = pad(n.getUTCHours()) + ':' + pad(n.getUTCMinutes());
-  saveCache({ wx: wx, aq: aq, at: at, ts: Date.now() });
-  render(wx, aq);
-  $('updated').innerHTML = '최근 업데이트 ' + at + ' · ' + CONFIG.REFRESH_MIN + '분마다 자동 갱신';
+
+/* ===================== 두 출처를 하나의 화면 자료로 ===================== */
+function buildModel() {
+  var wx = DATA.wx, kma = DATA.kma, now = kstNow(), M = { hourly: [], daily: [] };
+  var nowKey = kstKey(now), today = nowKey.substr(0, 10);
+  var kOk = kma && kma.ncst && (now.getTime() - parseLocal(kma.ncst.time).getTime()) < CONFIG.KMA_MAX_AGE_MIN * 60000;
+  M.kmaOk = kOk;
+
+  // 낮/밤, 일출·일몰, 자외선은 Open-Meteo (천문 계산이라 출처와 무관)
+  var sr = wx && wx.daily ? wx.daily.sunrise[0] : null, ss = wx && wx.daily ? wx.daily.sunset[0] : null;
+  function isNight(t) {
+    if (sr && ss && t.substr(0, 10) === today) return t < sr || t >= ss;
+    var h = +t.substr(11, 2); return h < 7 || h >= 18;
+  }
+  M.sun = sr ? { rise: sr, set: ss } : null;
+  M.uv = wx && wx.daily ? wx.daily.uv_index_max[0] : null;
+
+  if (kOk) {
+    var c = kma.ncst, u0 = kma.ultra && kma.ultra[0];
+    var vil = kma.vilage || [];
+    var vmap = {}; for (var i = 0; i < vil.length; i++) vmap[vil[i].time] = vil[i];
+    var umap = {}; for (i = 0; i < (kma.ultra || []).length; i++) umap[kma.ultra[i].time] = kma.ultra[i];
+    var dmap = {}; for (i = 0; i < (kma.daily || []).length; i++) dmap[kma.daily[i].date] = kma.daily[i];
+
+    var t = num(c.T1H), w = num(c.WSD), rh = num(c.REH);
+    var sky = u0 ? u0.SKY : (vmap[nowKey] && vmap[nowKey].SKY);
+    var info = kInfo(sky, c.PTY, u0 && u0.LGT) || ['-', 'cloud'];
+    var todayPop = 0, d0 = dmap[today] || {};
+    for (var k in vmap) if (k.substr(0, 10) === today && k >= nowKey.substr(0, 11) + '00' && num(vmap[k].POP) > todayPop) todayPop = num(vmap[k].POP);
+    var tmx = num(d0.TMX), tmn = num(d0.TMN);
+    if (tmx !== null && t !== null && t > tmx) tmx = t;
+    if (tmn !== null && t !== null && t < tmn) tmn = t;
+    M.cur = {
+      temp: t, info: info, night: isNight(nowKey), feels: feelsLike(t, w, rh, now.getUTCMonth() + 1),
+      hum: rh, wsd: w, vec: num(c.VEC), gust: null, rain: num(c.RN1), tmx: tmx, tmn: tmn,
+      rainExt: '오늘 강수확률 ' + todayPop + '%'
+    };
+    // 시간별: 6시간까지는 초단기예보, 그 뒤는 단기예보 / 강수확률은 단기예보
+    for (var hN = 0; hN < 8; hN++) {
+      var key = kstKey(new Date(now.getTime() + hN * 3600000));
+      var u = umap[key], v = vmap[key];
+      var temp = u ? num(u.T1H) : v ? num(v.TMP) : null;
+      if (hN === 0) temp = t;
+      var hi = u ? kInfo(u.SKY, u.PTY, u.LGT) : v ? kInfo(v.SKY, v.PTY) : null;
+      if (hN === 0) hi = info;
+      if (temp === null || !hi) continue;
+      M.hourly.push({ label: hN === 0 ? '지금' : (+key.substr(11, 2)) + '시', info: hi, night: isNight(key), temp: temp, pop: v ? num(v.POP) : null });
+    }
+    // 일별: 단기예보 범위(오늘~3일 뒤)는 기상청, 넘으면 Open-Meteo
+    for (var dN = 0; dN < 4; dN++) {
+      var dd = kstKey(new Date(now.getTime() + dN * 86400000)).substr(0, 10);
+      var dk = dmap[dd] || {}, pop = null, skyCnt = {}, ptyCnt = {}, best = null;
+      for (k in vmap) {
+        if (k.substr(0, 10) !== dd) continue;
+        var r = vmap[k], p = num(r.POP);
+        if (p !== null && (pop === null || p > pop)) pop = p;
+        var hh = +k.substr(11, 2);
+        if (hh >= 6 && hh <= 18) skyCnt[r.SKY] = (skyCnt[r.SKY] || 0) + 1;
+        if (+r.PTY > 0 && p !== null && p >= 60) ptyCnt[r.PTY] = (ptyCnt[r.PTY] || 0) + 1;
+      }
+      for (k in ptyCnt) if (!best || ptyCnt[k] > ptyCnt[best]) best = k;
+      var di;
+      if (best) di = kInfo(1, best);
+      else { var bs = null; for (k in skyCnt) if (!bs || skyCnt[k] > skyCnt[bs]) bs = k; di = bs ? kInfo(bs, 0) : null; }
+      if (num(dk.TMX) === null || !di) break;
+      M.daily.push({ date: dd, info: di, pop: pop, tmn: dN === 0 ? M.cur.tmn : num(dk.TMN), tmx: dN === 0 ? M.cur.tmx : num(dk.TMX) });
+    }
+    M.src = '기상청 초단기실황·단기예보 · ' + (kma.area || CONFIG.AREA) + ' (5km 격자 ' + kma.grid.nx + ',' + kma.grid.ny + ')';
+    M.stamp = '기상청 ' + c.time.substr(11, 5) + ' 관측';
+  } else if (wx && wx.current) {
+    var oc = wx.current, od = wx.daily, oi = wInfo(oc.weather_code);
+    M.cur = {
+      temp: oc.temperature_2m, info: oi, night: oc.is_day === 0, feels: oc.apparent_temperature,
+      hum: oc.relative_humidity_2m, wsd: oc.wind_speed_10m, vec: oc.wind_direction_10m, gust: oc.wind_gusts_10m,
+      rain: oc.precipitation, tmx: od.temperature_2m_max[0], tmn: od.temperature_2m_min[0],
+      rainExt: '오늘 ' + r1(od.precipitation_sum[0]) + 'mm · ' + (od.precipitation_probability_max[0] == null ? '-' : od.precipitation_probability_max[0]) + '%'
+    };
+    M.src = 'Open-Meteo 예보 모델 · ' + CONFIG.AREA + (kma ? ' (기상청 자료 지연 중)' : '');
+    M.stamp = 'Open-Meteo';
+  }
+
+  // Open-Meteo 로 빈 곳 채우기 (시간별·일별)
+  if (wx && wx.hourly && M.hourly.length < 8) {
+    var h = wx.hourly, st = 0;
+    for (i = 0; i < h.time.length; i++) if (h.time[i] === nowKey) { st = i; break; }
+    M.hourly = [];
+    for (i = 0; i < 8 && st + i < h.time.length; i++) {
+      var j = st + i;
+      M.hourly.push({ label: i === 0 ? '지금' : (+h.time[j].substr(11, 2)) + '시', info: i === 0 && M.cur ? M.cur.info : wInfo(h.weather_code[j]),
+        night: h.is_day[j] === 0, temp: i === 0 && M.cur ? M.cur.temp : h.temperature_2m[j], pop: h.precipitation_probability[j] });
+    }
+  }
+  if (wx && wx.daily) {
+    var od2 = wx.daily;
+    for (i = 0; i < od2.time.length && M.daily.length < 4; i++) {
+      if (M.daily.length && od2.time[i] <= M.daily[M.daily.length - 1].date) continue;
+      if (od2.time[i] < today) continue;
+      M.daily.push({ date: od2.time[i], info: wInfo(od2.weather_code[i]), pop: od2.precipitation_probability_max[i],
+        tmn: od2.temperature_2m_min[i], tmx: od2.temperature_2m_max[i] });
+    }
+  }
+
+  // 미세먼지: 에어코리아 측정소 실측 → 없으면 Open-Meteo
+  if (kma && kma.air && (kma.air.pm10 !== null || kma.air.pm25 !== null)) {
+    M.air = { pm10: kma.air.pm10, pm25: kma.air.pm25, src: '에어코리아 ' + kma.air.station };
+  } else if (DATA.aq && DATA.aq.current) {
+    M.air = { pm10: DATA.aq.current.pm10, pm25: DATA.aq.current.pm2_5, src: 'Open-Meteo' };
+  }
+  return M;
 }
 
 /* ===================== 그리기 ===================== */
-function render(wx, aq) {
-  var c = wx.current, d = wx.daily, h = wx.hourly;
-  var night = c.is_day === 0;
-  var info = wInfo(c.weather_code);
+function draw() {
+  var M = buildModel();
+  if (!M.cur) {
+    $('updated').innerHTML = '<span class="err">날씨 정보를 불러오지 못했습니다 (' + (DATA.failed || []).join(', ') + '). 1분 뒤 다시 시도합니다.</span>';
+    return;
+  }
+  var c = M.cur;
+  $('srcLine').innerHTML = M.src;
 
   // 현재
-  $('heroIcon').innerHTML = svgIcon(info[1], night);
-  $('temp').innerHTML = Math.round(c.temperature_2m) + '<sup>°</sup>';
-  $('cond').innerHTML = info[0];
-  $('feels').innerHTML = '체감 <b>' + Math.round(c.apparent_temperature) + '°</b> &nbsp;·&nbsp; 최고 <b class="hi">' +
-    Math.round(d.temperature_2m_max[0]) + '°</b> / 최저 <b class="lo">' + Math.round(d.temperature_2m_min[0]) + '°</b>';
-  var cls = 'hero row center';
-  if (info[1] === 'rain' || info[1] === 'thunder') cls += ' rain';
-  else if (info[1] === 'snow') cls += ' snow';
-  else if (night) cls += ' night';
-  else if (info[1] === 'cloud' || info[1] === 'fog') cls += ' cloud';
+  $('heroIcon').innerHTML = svgIcon(c.info[1], c.night);
+  $('temp').innerHTML = Math.round(c.temp) + '<sup>°</sup>';
+  $('cond').innerHTML = c.info[0];
+  $('feels').innerHTML = '체감 <b>' + (c.feels === null ? '-' : Math.round(c.feels)) + '°</b> &nbsp;·&nbsp; 최고 <b class="hi">' +
+    (c.tmx === null ? '-' : Math.round(c.tmx)) + '°</b> / 최저 <b class="lo">' + (c.tmn === null ? '-' : Math.round(c.tmn)) + '°</b>';
+  var cls = 'hero row center', ic = c.info[1];
+  if (ic === 'rain' || ic === 'thunder') cls += ' rain';
+  else if (ic === 'snow') cls += ' snow';
+  else if (c.night) cls += ' night';
+  else if (ic === 'cloud' || ic === 'fog') cls += ' cloud';
   $('hero').className = cls;
 
   // 바람
-  $('wind').innerHTML = r1(c.wind_speed_10m) + '<small>m/s</small>';
-  $('windExt').innerHTML = dirName(c.wind_direction_10m) + '풍 · 순간 ' + r1(c.wind_gusts_10m) + 'm/s';
-  var rot = 'rotate(' + ((c.wind_direction_10m + 180) % 360) + 'deg)'; // 바람이 불어가는 방향
-  $('windArrow').style.webkitTransform = rot; $('windArrow').style.transform = rot;
+  $('wind').innerHTML = (c.wsd === null ? '-' : r1(c.wsd)) + '<small>m/s</small>';
+  $('windExt').innerHTML = (c.vec === null ? '' : dirName(c.vec) + '풍 · ') + (c.gust !== null ? '순간 ' + r1(c.gust) + 'm/s' : windLevel(c.wsd || 0));
+  if (c.vec !== null) { var rot = 'rotate(' + ((c.vec + 180) % 360) + 'deg)'; $('windArrow').style.webkitTransform = rot; $('windArrow').style.transform = rot; }
 
-  // 강수
-  $('rain').innerHTML = r1(c.precipitation) + '<small>mm</small>';
-  $('rainExt').innerHTML = '오늘 ' + r1(d.precipitation_sum[0]) + 'mm · ' + (d.precipitation_probability_max[0] == null ? '-' : d.precipitation_probability_max[0]) + '%';
-
-  // 습도
-  $('hum').innerHTML = c.relative_humidity_2m + '<small>%</small>';
-  $('humExt').innerHTML = c.relative_humidity_2m < 30 ? '건조함' : c.relative_humidity_2m > 80 ? '매우 습함' : '쾌적';
+  // 강수·습도
+  $('rain').innerHTML = (c.rain === null ? 0 : r1(c.rain)) + '<small>mm</small>';
+  $('rainExt').innerHTML = c.rainExt;
+  $('hum').innerHTML = (c.hum === null ? '-' : Math.round(c.hum)) + '<small>%</small>';
+  $('humExt').innerHTML = c.hum === null ? '-' : c.hum < 30 ? '건조함' : c.hum > 80 ? '매우 습함' : '쾌적';
 
   // 미세먼지
-  if (aq && aq.current) {
-    var p10 = Math.round(aq.current.pm10), p25 = Math.round(aq.current.pm2_5);
-    var g10 = pmGrade(p10, 10), g25 = pmGrade(p25, 25);
-    $('pm10').innerHTML = '<span style="color:' + g10[1] + '">' + g10[0] + '</span>';
-    $('pm10Ext').innerHTML = p10 + ' ㎍/㎥';
-    $('pm25').innerHTML = '<span style="color:' + g25[1] + '">' + g25[0] + '</span>';
-    $('pm25Ext').innerHTML = p25 + ' ㎍/㎥';
+  if (M.air) {
+    var a = [['pm10', M.air.pm10, 10], ['pm25', M.air.pm25, 25]];
+    for (var i = 0; i < 2; i++) {
+      if (a[i][1] === null || a[i][1] === undefined) continue;
+      var g = pmGrade(Math.round(a[i][1]), a[i][2]);
+      $(a[i][0]).innerHTML = '<span style="color:' + g[1] + '">' + g[0] + '</span>';
+      $(a[i][0] + 'Ext').innerHTML = Math.round(a[i][1]) + ' ㎍/㎥';
+    }
   }
-
   // 자외선
-  var uv = d.uv_index_max[0];
-  if (uv != null) { var ug = uvGrade(uv); $('uv').innerHTML = '<span style="color:' + ug[1] + '">' + ug[0] + '</span>'; $('uvExt').innerHTML = '오늘 최대 ' + r1(uv); }
+  if (M.uv !== null && M.uv !== undefined) { var ug = uvGrade(M.uv); $('uv').innerHTML = '<span style="color:' + ug[1] + '">' + ug[0] + '</span>'; $('uvExt').innerHTML = '오늘 최대 ' + r1(M.uv); }
 
   // 일출·일몰
-  var sr = d.sunrise[0], ss = d.sunset[0];
-  $('sunrise').innerHTML = hm(sr); $('sunset').innerHTML = hm(ss);
-  var a = parseLocal(sr).getTime(), b = parseLocal(ss).getTime(), now = kstNow().getTime();
-  var pct = Math.max(0, Math.min(1, (now - a) / (b - a)));
-  $('sunFill').style.width = (pct * 100) + '%';
-  $('sunDot').style.left = (pct * 100) + '%';
-  var len = Math.round((b - a) / 60000);
-  var msg = '낮 길이 ' + Math.floor(len / 60) + '시간 ' + (len % 60) + '분';
-  if (now < a) msg += ' · 해 뜨기까지 ' + Math.ceil((a - now) / 60000) + '분';
-  else if (now < b) { var left = Math.round((b - now) / 60000); msg += ' · 해 지기까지 ' + Math.floor(left / 60) + '시간 ' + (left % 60) + '분'; }
-  else msg += ' · 해가 졌습니다';
-  $('dayLen').innerHTML = msg;
+  if (M.sun) {
+    $('sunrise').innerHTML = hm(M.sun.rise); $('sunset').innerHTML = hm(M.sun.set);
+    var s0 = parseLocal(M.sun.rise).getTime(), s1 = parseLocal(M.sun.set).getTime(), now = kstNow().getTime();
+    var pct = Math.max(0, Math.min(1, (now - s0) / (s1 - s0)));
+    $('sunFill').style.width = (pct * 100) + '%';
+    $('sunDot').style.left = (pct * 100) + '%';
+    var len = Math.round((s1 - s0) / 60000);
+    var msg = '낮 길이 ' + Math.floor(len / 60) + '시간 ' + (len % 60) + '분';
+    if (now < s0) msg += ' · 해 뜨기까지 ' + Math.ceil((s0 - now) / 60000) + '분';
+    else if (now < s1) { var lf = Math.round((s1 - now) / 60000); msg += ' · 해 지기까지 ' + Math.floor(lf / 60) + '시간 ' + (lf % 60) + '분'; }
+    else msg += ' · 해가 졌습니다';
+    $('dayLen').innerHTML = msg;
+  }
 
-  // 시간별 (지금부터 1시간 간격 8칸)
-  var key = kstKey(kstNow()), start = 0;
-  for (var i = 0; i < h.time.length; i++) { if (h.time[i] === key) { start = i; break; } }
+  // 시간별
   var hh = '';
-  for (var k = 0; k < 8; k++) {
-    var j = start + k; if (j >= h.time.length) break;
-    var hi = wInfo(h.weather_code[j]);
-    var hr = +h.time[j].substr(11, 2);
-    hh += '<div class="h"><div class="t">' + (k === 0 ? '지금' : hr + '시') + '</div>' +
-      svgIcon(hi[1], h.is_day[j] === 0) +
-      '<div class="v">' + Math.round(h.temperature_2m[j]) + '°</div>' +
-      '<div class="p">' + (h.precipitation_probability[j] == null ? '-' : h.precipitation_probability[j]) + '%</div></div>';
+  for (i = 0; i < M.hourly.length; i++) {
+    var H = M.hourly[i];
+    hh += '<div class="h"><div class="t">' + H.label + '</div>' + svgIcon(H.info[1], H.night) +
+      '<div class="v">' + Math.round(H.temp) + '°</div><div class="p">' + (H.pop === null || H.pop === undefined ? '-' : H.pop) + '%</div></div>';
   }
   $('hourly').innerHTML = hh;
 
-  // 주간 (오늘 포함 5일)
+  // 일별
   var dd = '';
-  for (var m = 0; m < Math.min(4, d.time.length); m++) {
-    var dt = parseLocal(d.time[m]), wd = dt.getUTCDay();
-    var di = wInfo(d.weather_code[m]);
-    var name = m === 0 ? '오늘' : m === 1 ? '내일' : (dt.getUTCMonth() + 1) + '/' + dt.getUTCDate() + ' ' + WEEK[wd];
+  for (i = 0; i < M.daily.length; i++) {
+    var D = M.daily[i], dt = parseLocal(D.date + 'T00:00'), wd = dt.getUTCDay();
+    var name = i === 0 ? '오늘' : i === 1 ? '내일' : (dt.getUTCMonth() + 1) + '/' + dt.getUTCDate() + ' ' + WEEK[wd];
     dd += '<div class="d row center"><div class="n' + (wd === 0 ? ' sun0' : wd === 6 ? ' sat' : '') + '">' + name + '</div>' +
-      svgIcon(di[1], false) + '<div class="c">' + di[0] + '</div>' +
-      '<div class="p" style="-webkit-flex:1;flex:1">강수 ' + (d.precipitation_probability_max[m] == null ? '-' : d.precipitation_probability_max[m]) + '%</div>' +
-      '<div class="lo">' + Math.round(d.temperature_2m_min[m]) + '°</div><div class="hi">' + Math.round(d.temperature_2m_max[m]) + '°</div></div>';
+      svgIcon(D.info[1], false) + '<div class="c">' + D.info[0] + '</div>' +
+      '<div class="p" style="-webkit-flex:1;flex:1">강수 ' + (D.pop === null || D.pop === undefined ? '-' : D.pop) + '%</div>' +
+      '<div class="lo">' + (D.tmn === null ? '-' : Math.round(D.tmn)) + '°</div><div class="hi">' + (D.tmx === null ? '-' : Math.round(D.tmx)) + '°</div></div>';
   }
   $('daily').innerHTML = dd;
+
+  // 바닥글
+  var f = (DATA.failed && DATA.failed.length === 3) ? '<span class="err">연결 지연 · 마지막 정보 표시 중</span> (' + DATA.at + ' 기준)'
+    : '업데이트 ' + (DATA.at || '-') + ' · ' + CONFIG.REFRESH_MIN + '분마다 갱신';
+  $('updated').innerHTML = f;
+  $('credit').innerHTML = M.stamp + (M.air && M.air.src !== 'Open-Meteo' ? ' · 미세먼지 ' + M.air.src : '') + (M.stamp === 'Open-Meteo' ? '' : ' · Open-Meteo');
 }
 
 /* ===================== 새 버전 자동 반영 ===================== */
@@ -417,18 +570,13 @@ function checkVersion() {
 
 /* ===================== 시작 ===================== */
 (function start() {
-  var c = loadCache();
-  if (c && c.wx) {
-    render(c.wx, c.aq);
-    $('updated').innerHTML = '최근 업데이트 ' + c.at + ' · ' + CONFIG.REFRESH_MIN + '분마다 자동 갱신';
-  }
-  // 재생목록에서 이 페이지가 자주 다시 열려도 API를 매번 부르지 않도록 캐시가 새로우면 그대로 사용
-  if (!c || !c.ts || Date.now() - c.ts > CONFIG.REFRESH_MIN * 60000) refresh();
+  if (DATA.wx || DATA.kma) draw();
+  // 재생목록에서 이 페이지가 자주 다시 열려도 매번 부르지 않도록, 캐시가 새로우면 그대로 사용
+  if (!DATA.ts || Date.now() - DATA.ts > CONFIG.REFRESH_MIN * 60000) refresh();
   setInterval(refresh, CONFIG.REFRESH_MIN * 60000);
+  setInterval(function () { if (DATA.wx || DATA.kma) draw(); }, 60000); // 시간별·일출 진행바 갱신
   checkVersion();
   setInterval(checkVersion, 5 * 60000);
-  // 일출·일몰 진행바 등 시간에 따라 바뀌는 부분은 1분마다 다시 그림
-  setInterval(function () { var x = loadCache(); if (x && x.wx) render(x.wx, x.aq); }, 60000);
 })();
 </script>
 </body>
