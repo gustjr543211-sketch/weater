@@ -7,7 +7,7 @@
 <style>
   /* ===== 화면은 1080 x 1920 (세로) 기준으로 그리고, 실제 화면 크기에 맞춰 자동 확대/축소 ===== */
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #e8f6ff; }
-  body { font-family: "Pretendard", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #10233f; }
+  body { line-height: 1.25; font-family: "Pretendard", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #10233f; }
   #stage {
     position: absolute; left: 0; top: 0; width: 1080px; height: 1920px;
     -webkit-transform-origin: 0 0; transform-origin: 0 0;
@@ -70,12 +70,12 @@
 
   /* ---- 상세 타일 ---- */
   .grid { margin-top: 20px; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: space-between; justify-content: space-between; }
-  .tile { width: 314px; height: 150px; margin-bottom: 16px; background: #fff; border-radius: 32px; padding: 14px 28px; box-sizing: border-box; box-shadow: 0 8px 22px rgba(16, 60, 120, .10); position: relative; overflow: hidden; }
+  .tile { width: 314px; height: 156px; margin-bottom: 14px; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: space-between; justify-content: space-between; background: #fff; border-radius: 32px; padding: 12px 28px 14px 30px; box-sizing: border-box; box-shadow: 0 8px 22px rgba(16, 60, 120, .10); position: relative; overflow: hidden; }
   .tile:before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 12px; background: var(--c, #1e88ff); }
-  .tile .lbl { font-size: 28px; font-weight: 800; color: #5b6f8c; }
-  .tile .val { font-size: 54px; font-weight: 900; line-height: 1.1; margin-top: 4px; color: var(--c, #1e88ff); white-space: nowrap; }
+  .tile .lbl { line-height: 1.2; font-size: 28px; font-weight: 800; color: #5b6f8c; }
+  .tile .val { font-size: 54px; font-weight: 900; line-height: 1.05; margin-top: 0; color: var(--c, #1e88ff); white-space: nowrap; }
   .tile .val small { font-size: 30px; font-weight: 800; margin-left: 4px; }
-  .tile .ext { font-size: 25px; font-weight: 700; color: #3a5378; margin-top: 4px; white-space: nowrap; }
+  .tile .ext { font-size: 25px; line-height: 1.25; font-weight: 700; color: #3a5378; margin-top: 0; white-space: nowrap; }
   .tile .arrow { position: absolute; right: 26px; top: 22px; width: 58px; height: 58px; }
   .badge { display: inline-block; padding: 2px 14px; border-radius: 20px; color: #fff; font-size: 24px; font-weight: 800; }
 
@@ -198,7 +198,7 @@
 
 <script>
 /* ===================== 설정 ===================== */
-var APP_VERSION = '2026-12-16.9'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
+var APP_VERSION = '2026-12-16.10'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
 var CONFIG = {
   LAT: 34.7700,          // 위도 (영암군 삼호읍 나불로 235 부근)  ← kma.yml 의 LAT 와 같게
   LON: 126.4550,         // 경도
