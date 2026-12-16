@@ -171,6 +171,7 @@
 
 <script>
 /* ===================== 설정 ===================== */
+var APP_VERSION = '2026-12-16.3'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
 var CONFIG = {
   LAT: 34.8118,          // 위도 (목포시)  ← 공장 위치에 맞게 바꿔도 됨
   LON: 126.3922,         // 경도 (목포시)
@@ -396,6 +397,24 @@ function render(wx, aq) {
   $('daily').innerHTML = dd;
 }
 
+/* ===================== 새 버전 자동 반영 ===================== */
+// 키오스크가 예전 페이지를 캐시해 두는 경우가 있어, version.txt 를 확인해서 바뀌었으면 새로 불러옴
+function checkVersion() {
+  if (!/^https?:/.test(location.protocol)) return;
+  var x = new XMLHttpRequest();
+  x.open('GET', 'version.txt?t=' + Date.now(), true);
+  x.onload = function () {
+    var v = (x.responseText || '').replace(/\s+/g, '');
+    if (x.status !== 200 || !v || v === APP_VERSION || v.length > 40) return;
+    // 새로고침이 무한 반복되지 않도록 5분에 한 번만 시도
+    var last = 0; try { last = +localStorage.getItem('dsw_reload_try') || 0; } catch (e) {}
+    if (Date.now() - last < 5 * 60000) return;
+    try { localStorage.setItem('dsw_reload_try', String(Date.now())); } catch (e) {}
+    location.replace(location.pathname + '?v=' + encodeURIComponent(v) + '&r=' + Date.now());
+  };
+  x.send();
+}
+
 /* ===================== 시작 ===================== */
 (function start() {
   var c = loadCache();
@@ -406,6 +425,8 @@ function render(wx, aq) {
   // 재생목록에서 이 페이지가 자주 다시 열려도 API를 매번 부르지 않도록 캐시가 새로우면 그대로 사용
   if (!c || !c.ts || Date.now() - c.ts > CONFIG.REFRESH_MIN * 60000) refresh();
   setInterval(refresh, CONFIG.REFRESH_MIN * 60000);
+  checkVersion();
+  setInterval(checkVersion, 5 * 60000);
   // 일출·일몰 진행바 등 시간에 따라 바뀌는 부분은 1분마다 다시 그림
   setInterval(function () { var x = loadCache(); if (x && x.wx) render(x.wx, x.aq); }, 60000);
 })();
