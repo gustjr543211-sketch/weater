@@ -80,14 +80,15 @@
   .badge { display: inline-block; padding: 2px 14px; border-radius: 20px; color: #fff; font-size: 24px; font-weight: 800; }
 
   /* ---- 일출/일몰 ---- */
-  .sun { margin-top: 0; background: #fff; border-radius: 32px; padding: 14px 36px; box-shadow: 0 8px 22px rgba(16, 60, 120, .10); }
+  .sun { -webkit-transition: background 2s; transition: background 2s; margin-top: 0; background: #fff; border-radius: 32px; padding: 14px 36px; box-shadow: 0 8px 22px rgba(16, 60, 120, .10); }
   .sun .item { font-size: 30px; font-weight: 800; color: #5b6f8c; }
   .sun .item b { display: block; font-size: 52px; font-weight: 900; color: #ff8a00; line-height: 1.1; }
   .sun .item.set b { color: #ff3d6e; }
   .sun .bar { -webkit-flex: 1; flex: 1; margin: 0 40px; }
-  .sun .track { height: 22px; border-radius: 11px; background: #eef2f8; position: relative; }
+  .sun .track { height: 22px; border-radius: 11px; background: rgba(255, 255, 255, .75); position: relative; }
   .sun .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 11px; background: linear-gradient(90deg, #ffc400, #ff7a00, #ff3d6e); }
-  .sun .dot { position: absolute; top: -13px; width: 48px; height: 48px; margin-left: -24px; border-radius: 50%; background: #ffd400; box-shadow: 0 0 0 8px rgba(255, 196, 0, .3); }
+  .sun .dot { position: absolute; top: -13px; width: 48px; height: 48px; margin-left: -24px; border-radius: 50%; background: #ffd400; box-shadow: 0 0 0 8px rgba(255, 196, 0, .3); -webkit-transition: background 2s, box-shadow 2s; transition: background 2s, box-shadow 2s; }
+  .sun .dot.moon { background: #e3e8ef; box-shadow: inset -11px -5px 0 0 #b3bdca, 0 0 0 8px rgba(170, 182, 200, .35); }
   .sun .day { text-align: center; font-size: 26px; font-weight: 700; color: #3a5378; margin-top: 8px; }
 
   /* ---- 시간별 / 주간 ---- */
@@ -173,7 +174,7 @@
     </div>
   </div>
 
-  <div class="sun">
+  <div class="sun" id="sunCard">
     <div class="row between center">
       <div class="item">일출<b id="sunrise">--:--</b></div>
       <div class="bar">
@@ -198,7 +199,7 @@
 
 <script>
 /* ===================== 설정 ===================== */
-var APP_VERSION = '2026-12-16.10'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
+var APP_VERSION = '2026-12-16.11'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
 var CONFIG = {
   LAT: 34.7700,          // 위도 (영암군 삼호읍 나불로 235 부근)  ← kma.yml 의 LAT 와 같게
   LON: 126.4550,         // 경도
@@ -284,6 +285,15 @@ function svgIcon(kind, night) {
 }
 
 /* ===================== 보조 표현 ===================== */
+function mixColor(a, b, t) { // a(0) → b(1) 사이 색
+  t = Math.max(0, Math.min(1, t));
+  var x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16), o = '#';
+  for (var sh = 16; sh >= 0; sh -= 8) {
+    var v = Math.round(((x >> sh) & 255) * (1 - t) + ((y >> sh) & 255) * t);
+    o += (v < 16 ? '0' : '') + v.toString(16);
+  }
+  return o;
+}
 var DIRS = ['북', '북북동', '북동', '동북동', '동', '동남동', '남동', '남남동', '남', '남남서', '남서', '서남서', '서', '서북서', '북서', '북북서'];
 function dirName(deg) { return DIRS[Math.round(deg / 22.5) % 16]; }
 function windLevel(v) { return v < 4 ? '약함' : v < 9 ? '약간 강함' : v < 14 ? '강함' : '매우 강함'; }
@@ -584,10 +594,26 @@ function draw() {
     var pct = Math.max(0, Math.min(1, (now - s0) / (s1 - s0)));
     $('sunFill').style.width = (pct * 100) + '%';
     $('sunDot').style.left = (pct * 100) + '%';
+    // 낮에는 햇빛색, 밤에는 연회색. 일출·일몰 앞뒤 40분은 서서히 섞음
+    var tw = 40 * 60000, dl;
+    if (now <= s0 - tw || now >= s1 + tw) dl = 0;
+    else if (now < s0 + tw) dl = (now - (s0 - tw)) / (2 * tw);
+    else if (now > s1 - tw) dl = ((s1 + tw) - now) / (2 * tw);
+    else dl = 1;
+    $('sunCard').style.background = 'linear-gradient(135deg, ' + mixColor('#eef1f5', '#fff6d6', dl) + ', ' + mixColor('#dde2e9', '#ffe4ad', dl) + ')';
+    var dot = $('sunDot');
+    if (dl > 0) { // 해: 한낮 노랑 → 해질녘 붉은 주황
+      dot.className = 'dot';
+      dot.style.background = mixColor('#ff5a2b', '#ffd400', dl);
+      dot.style.boxShadow = '0 0 0 8px ' + mixColor('#ffb38f', '#ffe78a', dl);
+    } else { // 밤: 은색 달
+      dot.className = 'dot moon';
+      dot.style.background = ''; dot.style.boxShadow = '';
+    }
     var len = Math.round((s1 - s0) / 60000);
     var msg = '낮 길이 ' + Math.floor(len / 60) + '시간 ' + (len % 60) + '분';
     if (now < s0) msg += ' · 해 뜨기까지 ' + Math.ceil((s0 - now) / 60000) + '분';
-    else if (now < s1) { var lf = Math.round((s1 - now) / 60000); msg += ' · 해 지기까지 ' + Math.floor(lf / 60) + '시간 ' + (lf % 60) + '분'; }
+    else if (now < s1) { var lf = Math.round((s1 - now) / 60000); msg += ' · 해 지기까지 ' + (lf >= 60 ? Math.floor(lf / 60) + '시간 ' : '') + (lf % 60) + '분'; }
     else msg += ' · 해가 졌습니다';
     $('dayLen').innerHTML = msg;
   }
