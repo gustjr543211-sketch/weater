@@ -23,7 +23,7 @@
 
   /* ---- 머리글 ---- */
   .brand { font-size: 60px; font-weight: 900; letter-spacing: -1px; color: #0b2e66; }
-  .src { font-size: 25px; font-weight: 700; color: #8796ad; margin-top: 2px; }
+  .foot .line + .line { margin-top: 4px; }
   .brand small { display: block; font-size: 30px; font-weight: 700; color: #1e88ff; letter-spacing: 2px; margin-bottom: 6px; }
   .live { display: inline-block; position: relative; top: -6px; background: #ff3d6e; color: #fff; font-size: 24px; font-weight: 800; padding: 6px 16px; border-radius: 30px; margin-left: 14px; vertical-align: middle; }
   .live i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #fff; margin-right: 8px; vertical-align: 2px; -webkit-animation: blink 1.4s infinite; animation: blink 1.4s infinite; }
@@ -35,7 +35,7 @@
 
   /* ---- 현재 날씨 카드 ---- */
   .hero {
-    margin-top: 18px; border-radius: 44px; padding: 30px 44px; color: #fff; position: relative; overflow: hidden;
+    margin-top: 28px; border-radius: 44px; padding: 30px 44px; color: #fff; position: relative; overflow: hidden;
     background: linear-gradient(135deg, #1e9bff 0%, #00c6ff 55%, #38e1c6 100%);
     box-shadow: 0 18px 40px rgba(0, 120, 255, .28);
   }
@@ -105,7 +105,6 @@
     <div class="brand"><small>WEATHER</small>오늘의 날씨<span class="live"><i></i>LIVE</span></div>
     <div class="clock"><div class="date" id="date">-</div><div class="time" id="time">--:--</div></div>
   </div>
-  <div class="src" id="srcLine">&nbsp;</div>
 
   <div class="hero row center" id="hero">
     <div class="loc">현재</div>
@@ -168,12 +167,15 @@
   <div class="sec-title">주간 예보</div>
   <div class="daily" id="daily"></div>
 
-  <div class="foot row between"><span id="updated">날씨 정보를 불러오는 중…</span><span id="credit">&nbsp;</span></div>
+  <div class="foot">
+    <div class="line row between"><span id="srcLine">&nbsp;</span><span id="updated">날씨 정보를 불러오는 중…</span></div>
+    <div class="line" id="credit">&nbsp;</div>
+  </div>
 </div>
 
 <script>
 /* ===================== 설정 ===================== */
-var APP_VERSION = '2026-12-16.6'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
+var APP_VERSION = '2026-12-16.7'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
 var CONFIG = {
   LAT: 34.7700,          // 위도 (영암군 삼호읍 나불로 235 부근)  ← kma.yml 의 LAT 와 같게
   LON: 126.4550,         // 경도
@@ -418,8 +420,8 @@ function buildModel() {
       if (num(dk.TMX) === null || !di) break;
       M.daily.push({ date: dd, info: di, pop: pop, tmn: dN === 0 ? M.cur.tmn : num(dk.TMN), tmx: dN === 0 ? M.cur.tmx : num(dk.TMX) });
     }
-    M.src = '기상청 초단기실황·단기예보 · ' + (kma.area || CONFIG.AREA) + ' (5km 격자 ' + kma.grid.nx + ',' + kma.grid.ny + ')';
-    M.stamp = '기상청 ' + c.time.substr(11, 5) + ' 관측';
+    M.src = '기준: 기상청 초단기실황·단기예보 · ' + (kma.area || CONFIG.AREA) + ' (5km 격자 ' + kma.grid.nx + ',' + kma.grid.ny + ')';
+    M.stamp = '기상청 ' + c.time.substr(11, 5) + ' 관측값';
   } else if (wx && wx.current) {
     var oc = wx.current, od = wx.daily, oi = wInfo(oc.weather_code);
     M.cur = {
@@ -428,8 +430,8 @@ function buildModel() {
       rain: oc.precipitation, tmx: od.temperature_2m_max[0], tmn: od.temperature_2m_min[0],
       rainExt: '오늘 ' + r1(od.precipitation_sum[0]) + 'mm · ' + (od.precipitation_probability_max[0] == null ? '-' : od.precipitation_probability_max[0]) + '%'
     };
-    M.src = 'Open-Meteo 예보 모델 · ' + CONFIG.AREA + (kma ? ' (기상청 자료 지연 중)' : '');
-    M.stamp = 'Open-Meteo';
+    M.src = '기준: Open-Meteo 예보 모델 · ' + CONFIG.AREA + (kma ? ' (기상청 자료 지연 중)' : '');
+    M.stamp = 'Open-Meteo 예보 모델';
   }
 
   // Open-Meteo 로 빈 곳 채우기 (시간별·일별)
@@ -549,7 +551,7 @@ function draw() {
   var f = (DATA.failed && DATA.failed.length === 3) ? '<span class="err">연결 지연 · 마지막 정보 표시 중</span> (' + DATA.at + ' 기준)'
     : '업데이트 ' + (DATA.at || '-') + ' · ' + CONFIG.REFRESH_MIN + '분마다 갱신';
   $('updated').innerHTML = f;
-  $('credit').innerHTML = M.stamp + (M.air && M.air.src !== 'Open-Meteo' ? ' · 미세먼지 ' + M.air.src : '') + (M.stamp === 'Open-Meteo' ? '' : ' · Open-Meteo');
+  $('credit').innerHTML = M.stamp + ' · 미세먼지 ' + (M.air ? M.air.src : '-') + ' · 일출·일몰·자외선 Open-Meteo';
 }
 
 /* ===================== 새 버전 자동 반영 ===================== */
