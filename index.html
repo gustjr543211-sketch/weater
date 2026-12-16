@@ -199,7 +199,7 @@
 
 <script>
 /* ===================== 설정 ===================== */
-var APP_VERSION = '2026-12-16.11'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
+var APP_VERSION = '2026-12-16.12'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
 var CONFIG = {
   LAT: 34.7700,          // 위도 (영암군 삼호읍 나불로 235 부근)  ← kma.yml 의 LAT 와 같게
   LON: 126.4550,         // 경도
@@ -594,19 +594,20 @@ function draw() {
     var pct = Math.max(0, Math.min(1, (now - s0) / (s1 - s0)));
     $('sunFill').style.width = (pct * 100) + '%';
     $('sunDot').style.left = (pct * 100) + '%';
-    // 낮에는 햇빛색, 밤에는 연회색. 일출·일몰 앞뒤 40분은 서서히 섞음
+    // 칸 색: 해 떠 있는 동안 햇빛색, 일몰부터 연회색. 일출 전 40분·일몰 전 40분 동안 서서히 바뀜
     var tw = 40 * 60000, dl;
-    if (now <= s0 - tw || now >= s1 + tw) dl = 0;
-    else if (now < s0 + tw) dl = (now - (s0 - tw)) / (2 * tw);
-    else if (now > s1 - tw) dl = ((s1 + tw) - now) / (2 * tw);
+    if (now >= s1 || now <= s0 - tw) dl = 0;
+    else if (now < s0) dl = (now - (s0 - tw)) / tw;
+    else if (now > s1 - tw) dl = (s1 - now) / tw;
     else dl = 1;
     $('sunCard').style.background = 'linear-gradient(135deg, ' + mixColor('#eef1f5', '#fff6d6', dl) + ', ' + mixColor('#dde2e9', '#ffe4ad', dl) + ')';
     var dot = $('sunDot');
-    if (dl > 0) { // 해: 한낮 노랑 → 해질녘 붉은 주황
+    if (now >= s0 && now < s1) { // 해: 한낮 노랑, 일출·일몰 무렵 붉은 주황
+      var sc = Math.min(1, (now - s0) / tw, (s1 - now) / tw);
       dot.className = 'dot';
-      dot.style.background = mixColor('#ff5a2b', '#ffd400', dl);
-      dot.style.boxShadow = '0 0 0 8px ' + mixColor('#ffb38f', '#ffe78a', dl);
-    } else { // 밤: 은색 달
+      dot.style.background = mixColor('#ff5a2b', '#ffd400', sc);
+      dot.style.boxShadow = '0 0 0 8px ' + mixColor('#ffb38f', '#ffe78a', sc);
+    } else { // 일몰 후·일출 전: 은색 달
       dot.className = 'dot moon';
       dot.style.background = ''; dot.style.boxShadow = '';
     }
