@@ -63,7 +63,9 @@ async function call(url, params) {
         const m = text.match(/<(?:returnAuthMsg|errMsg|resultMsg)>([^<]+)</);
         throw new Error(`XML 응답: ${m ? m[1] : text.slice(0, 120)}`);
       }
-      const j = JSON.parse(text);
+      let j;
+      try { j = JSON.parse(text); } catch (e) { throw new Error(`해석 실패: ${text.slice(0, 160)}`); }
+      if (!j.response) throw new Error(`응답 형식: ${text.slice(0, 160)}`);
       const h = j.response && j.response.header;
       if (h && h.resultCode !== '00') throw new Error(`${h.resultCode} ${h.resultMsg}`);
       return j.response.body;
