@@ -22,10 +22,10 @@ jobs:
       - name: 기상청·에어코리아 자료 받기
         env:
           KMA_KEY: ${{ secrets.KMA_KEY }}
-          LAT: '34.8118'
-          LON: '126.3922'
-          AREA_NAME: '목포'
-          AIR_STATIONS: '용당동,부흥동,연산동'
+          LAT: '34.7700'   # 영암군 삼호읍 나불로 235 부근
+          LON: '126.4550'
+          AREA_NAME: '영암 삼호읍'
+          AIR_STATIONS: '삼호읍,용당동,부흥동'
           OUT: ${{ runner.temp }}/weather.json
         run: node scripts/fetch-kma.mjs
 
