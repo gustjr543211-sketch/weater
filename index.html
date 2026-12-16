@@ -160,7 +160,7 @@
     <div class="day" id="dayLen">&nbsp;</div>
   </div>
 
-  <div class="sec-title">시간별 예보<span>3시간 간격</span></div>
+  <div class="sec-title">시간별 예보<span>1시간 간격</span></div>
   <div class="hourly row" id="hourly"></div>
 
   <div class="sec-title">주간 예보</div>
@@ -367,12 +367,12 @@ function render(wx, aq) {
   else msg += ' · 해가 졌습니다';
   $('dayLen').innerHTML = msg;
 
-  // 시간별 (지금부터 3시간 간격 7칸)
+  // 시간별 (지금부터 1시간 간격 8칸)
   var key = kstKey(kstNow()), start = 0;
   for (var i = 0; i < h.time.length; i++) { if (h.time[i] === key) { start = i; break; } }
   var hh = '';
-  for (var k = 0; k < 7; k++) {
-    var j = start + k * 3; if (j >= h.time.length) break;
+  for (var k = 0; k < 8; k++) {
+    var j = start + k; if (j >= h.time.length) break;
     var hi = wInfo(h.weather_code[j]);
     var hr = +h.time[j].substr(11, 2);
     hh += '<div class="h"><div class="t">' + (k === 0 ? '지금' : hr + '시') + '</div>' +
