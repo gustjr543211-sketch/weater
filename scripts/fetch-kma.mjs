@@ -52,11 +52,12 @@ const iso = (date, time) => `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slic
 const errors = [];
 async function call(url, params) {
   const q = new URLSearchParams({ serviceKey: KEY, ...params });
-  const full = `${url}?${q}`;
   let lastErr;
   for (let i = 0; i < 3; i++) {
+    // https 연결이 가끔 끊겨서, 마지막 시도는 http 로
+    const full = `${i === 2 ? url.replace('https://', 'http://') : url}?${q}`;
     try {
-      const res = await fetch(full, { signal: AbortSignal.timeout(20000) });
+      const res = await fetch(full, { signal: AbortSignal.timeout(15000) });
       const text = await res.text();
       if (text.trim().startsWith('<')) {
         // 인증 오류 등은 JSON 요청이어도 XML 로 돌아온다
@@ -70,7 +71,7 @@ async function call(url, params) {
       if (h && h.resultCode !== '00') throw new Error(`${h.resultCode} ${h.resultMsg}`);
       return j.response.body;
     } catch (e) {
-      lastErr = e;
+      lastErr = e.cause ? new Error(`${e.message} (${e.cause.code || e.cause.message})`) : e;
       await new Promise(r => setTimeout(r, 1500 * (i + 1)));
     }
   }
