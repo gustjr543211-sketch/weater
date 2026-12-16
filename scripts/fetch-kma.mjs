@@ -66,7 +66,10 @@ async function call(url, params) {
       }
       let j;
       try { j = JSON.parse(text); } catch (e) { throw new Error(`해석 실패: ${text.slice(0, 160)}`); }
-      if (!j.response) throw new Error(`응답 형식: ${text.slice(0, 160)}`);
+      if (!j.response) {
+        const m = text.match(/"(?:returnAuthMsg|errMsg)"\s*:\s*"([^"]+)"/);
+        throw new Error(m ? `인증 오류: ${m[1]}` : `응답 형식: ${text.slice(0, 160).replace(/\s+/g, ' ')}`);
+      }
       const h = j.response && j.response.header;
       if (h && h.resultCode !== '00') throw new Error(`${h.resultCode} ${h.resultMsg}`);
       return j.response.body;
