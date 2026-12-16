@@ -203,12 +203,18 @@ async function main() {
     const list = items(body);
     console.log('전남 측정소:', list.map(s => s.stationName).join(', '));
     const num = v => (v === undefined || v === null || v === '' || v === '-' ? null : Number(v));
-    for (const name of AIR_STATIONS) {
-      const s = list.find(x => x.stationName === name);
-      if (s && (num(s.pm10Value) !== null || num(s.pm25Value) !== null)) {
-        out.air = { station: name, time: s.dataTime, pm10: num(s.pm10Value), pm25: num(s.pm25Value) };
-        break;
+    // 항목별로 앞 순서 측정소부터 값이 있는 곳을 사용 (측정기 점검 등으로 한 항목만 빠지는 경우가 있음)
+    const pick = field => {
+      for (const name of AIR_STATIONS) {
+        const s = list.find(x => x.stationName === name);
+        if (s && num(s[field]) !== null) return { v: num(s[field]), station: name, time: s.dataTime };
       }
+      return null;
+    };
+    const p10 = pick('pm10Value'), p25 = pick('pm25Value');
+    if (p10 || p25) {
+      const names = [...new Set([p10 && p10.station, p25 && p25.station].filter(Boolean))];
+      out.air = { station: names.join('·'), time: (p25 || p10).time, pm10: p10 ? p10.v : null, pm25: p25 ? p25.v : null };
     }
     if (!out.air) errors.push(`에어코리아: 지정 측정소(${AIR_STATIONS.join(',')}) 값 없음`);
   } catch (e) {
