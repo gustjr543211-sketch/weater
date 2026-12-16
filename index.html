@@ -23,7 +23,7 @@
 
   /* ---- 머리글 ---- */
   .brand { font-size: 60px; font-weight: 900; letter-spacing: -1px; color: #0b2e66; }
-  .brand .src { font-size: 24px; font-weight: 700; color: #8796ad; letter-spacing: 0; margin-top: 8px; }
+  .src { font-size: 25px; font-weight: 700; color: #8796ad; margin-top: 2px; }
   .brand small { display: block; font-size: 30px; font-weight: 700; color: #1e88ff; letter-spacing: 2px; margin-bottom: 6px; }
   .live { display: inline-block; position: relative; top: -6px; background: #ff3d6e; color: #fff; font-size: 24px; font-weight: 800; padding: 6px 16px; border-radius: 30px; margin-left: 14px; vertical-align: middle; }
   .live i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #fff; margin-right: 8px; vertical-align: 2px; -webkit-animation: blink 1.4s infinite; animation: blink 1.4s infinite; }
@@ -35,7 +35,7 @@
 
   /* ---- 현재 날씨 카드 ---- */
   .hero {
-    margin-top: 28px; border-radius: 44px; padding: 30px 44px; color: #fff; position: relative; overflow: hidden;
+    margin-top: 18px; border-radius: 44px; padding: 30px 44px; color: #fff; position: relative; overflow: hidden;
     background: linear-gradient(135deg, #1e9bff 0%, #00c6ff 55%, #38e1c6 100%);
     box-shadow: 0 18px 40px rgba(0, 120, 255, .28);
   }
@@ -102,9 +102,10 @@
 <body>
 <div id="stage">
   <div class="row between center">
-    <div class="brand"><small>WEATHER</small>오늘의 날씨<span class="live"><i></i>LIVE</span><div class="src" id="srcLine">&nbsp;</div></div>
+    <div class="brand"><small>WEATHER</small>오늘의 날씨<span class="live"><i></i>LIVE</span></div>
     <div class="clock"><div class="date" id="date">-</div><div class="time" id="time">--:--</div></div>
   </div>
+  <div class="src" id="srcLine">&nbsp;</div>
 
   <div class="hero row center" id="hero">
     <div class="loc">현재</div>
@@ -172,7 +173,7 @@
 
 <script>
 /* ===================== 설정 ===================== */
-var APP_VERSION = '2026-12-16.5'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
+var APP_VERSION = '2026-12-16.6'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
 var CONFIG = {
   LAT: 34.7700,          // 위도 (영암군 삼호읍 나불로 235 부근)  ← kma.yml 의 LAT 와 같게
   LON: 126.4550,         // 경도
@@ -372,6 +373,7 @@ function buildModel() {
     var vmap = {}; for (var i = 0; i < vil.length; i++) vmap[vil[i].time] = vil[i];
     var umap = {}; for (i = 0; i < (kma.ultra || []).length; i++) umap[kma.ultra[i].time] = kma.ultra[i];
     var dmap = {}; for (i = 0; i < (kma.daily || []).length; i++) dmap[kma.daily[i].date] = kma.daily[i];
+    if (umap[nowKey]) u0 = umap[nowKey]; // 지금 시각의 초단기예보로 하늘상태 판단
 
     var t = num(c.T1H), w = num(c.WSD), rh = num(c.REH);
     var sky = u0 ? u0.SKY : (vmap[nowKey] && vmap[nowKey].SKY);
