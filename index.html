@@ -54,6 +54,10 @@
   .hero .loc { position: absolute; right: 44px; top: 34px; font-size: 26px; font-weight: 700; background: rgba(255,255,255,.22); padding: 8px 20px; border-radius: 30px; }
 
   /* ---- 옷차림·유의사항 ---- */
+  .feel { width: 150px; -webkit-flex: none; flex: none; text-align: center; border-right: 3px solid #eef2f8; margin-right: 26px; padding-right: 20px; }
+  .feel .fl { font-size: 24px; font-weight: 800; color: #5b6f8c; }
+  .feel .fv { font-size: 64px; font-weight: 900; line-height: 1.05; letter-spacing: -2px; }
+  .aright { -webkit-flex: 1; flex: 1; min-width: 0; }
   .advice { margin-top: 20px; background: #fff; border-radius: 32px; padding: 18px 30px 14px; box-shadow: 0 8px 22px rgba(16, 60, 120, .10); }
   .alabel { font-size: 26px; font-weight: 900; color: #fff; background: #7c4dff; border-radius: 22px; padding: 4px 18px; margin-right: 18px; -webkit-flex: none; flex: none; }
   .atext { font-size: 34px; font-weight: 900; color: #10233f; white-space: nowrap; overflow: hidden; }
@@ -127,9 +131,12 @@
     </div>
   </div>
 
-  <div class="advice" id="advice">
-    <div class="row center"><div class="alabel">오늘의 옷차림</div><div class="atext" id="outfit">-</div></div>
-    <div class="chips" id="tips"></div>
+  <div class="advice row center" id="advice">
+    <div class="feel"><div class="fl">체감온도</div><div class="fv" id="feelV">-°</div></div>
+    <div class="aright">
+      <div class="row center"><div class="alabel">오늘의 옷차림</div><div class="atext" id="outfit">-</div></div>
+      <div class="chips" id="tips"></div>
+    </div>
   </div>
 
   <div class="grid">
@@ -191,7 +198,7 @@
 
 <script>
 /* ===================== 설정 ===================== */
-var APP_VERSION = '2026-12-16.8'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
+var APP_VERSION = '2026-12-16.9'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
 var CONFIG = {
   LAT: 34.7700,          // 위도 (영암군 삼호읍 나불로 235 부근)  ← kma.yml 의 LAT 와 같게
   LON: 126.4550,         // 경도
@@ -540,6 +547,9 @@ function draw() {
   // 옷차림·유의사항
   var A = advice(M), th = '';
   $('outfit').innerHTML = A.outfit;
+  var fv = c.feels !== null ? c.feels : c.temp;
+  $('feelV').innerHTML = Math.round(fv) + '°';
+  $('feelV').style.color = fv < 0 ? '#1e5bff' : fv < 12 ? '#1e88ff' : fv < 28 ? '#00a37a' : '#ff5a1f';
   for (var t = 0; t < A.tips.length; t++) th += '<span class="chip ' + A.tips[t][0] + '">' + A.tips[t][1] + '</span>';
   $('tips').innerHTML = th;
 
