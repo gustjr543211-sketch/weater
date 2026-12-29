@@ -61,8 +61,8 @@
   .advice { margin-top: 20px; background: #fff; border-radius: 32px; padding: 18px 30px 14px; box-shadow: 0 8px 22px rgba(16, 60, 120, .10); }
   .alabel { font-size: 26px; font-weight: 900; color: #fff; background: #7c4dff; border-radius: 22px; padding: 4px 18px; margin-right: 18px; -webkit-flex: none; flex: none; }
   .atext { font-size: 34px; font-weight: 900; color: #10233f; white-space: nowrap; overflow: hidden; }
-  .chips { margin-top: 10px; max-height: 106px; overflow: hidden; }
-  .chip { display: inline-block; font-size: 27px; font-weight: 800; padding: 6px 18px; border-radius: 16px; margin: 0 10px 6px 0; }
+  .chips { margin-top: 8px; max-height: 144px; overflow: hidden; }
+  .chip { display: inline-block; font-size: 25px; font-weight: 800; padding: 5px 16px; border-radius: 14px; margin: 0 8px 6px 0; white-space: nowrap; }
   .chip.info { background: #e6f2ff; color: #1565d8; }
   .chip.warn { background: #fff1db; color: #d96a00; }
   .chip.danger { background: #ffe3ea; color: #e0124a; }
@@ -70,13 +70,20 @@
 
   /* ---- 상세 타일 ---- */
   .grid { margin-top: 20px; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: space-between; justify-content: space-between; }
-  .tile { width: 314px; height: 156px; margin-bottom: 14px; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: space-between; justify-content: space-between; background: #fff; border-radius: 32px; padding: 12px 28px 14px 30px; box-sizing: border-box; box-shadow: 0 8px 22px rgba(16, 60, 120, .10); position: relative; overflow: hidden; }
+  .tile { width: 314px; height: 150px; margin-bottom: 12px; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: space-between; justify-content: space-between; background: #fff; border-radius: 32px; padding: 11px 26px 12px 30px; box-sizing: border-box; box-shadow: 0 8px 22px rgba(16, 60, 120, .10); position: relative; overflow: hidden; }
   .tile:before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 12px; background: var(--c, #1e88ff); }
   .tile .lbl { line-height: 1.2; font-size: 28px; font-weight: 800; color: #5b6f8c; }
   .tile .val { font-size: 54px; font-weight: 900; line-height: 1.05; margin-top: 0; color: var(--c, #1e88ff); white-space: nowrap; }
   .tile .val small { font-size: 30px; font-weight: 800; margin-left: 4px; }
   .tile .ext { font-size: 25px; line-height: 1.25; font-weight: 700; color: #3a5378; margin-top: 0; white-space: nowrap; }
   .tile .arrow { position: absolute; right: 26px; top: 22px; width: 58px; height: 58px; }
+  .pmrow { white-space: nowrap; line-height: 1.2; }
+  .pmrow .pk { display: inline-block; width: 86px; font-size: 23px; font-weight: 800; color: #5b6f8c; }
+  .pmrow b { font-size: 34px; font-weight: 900; margin-right: 8px; }
+  .pmrow .pv { font-size: 22px; font-weight: 700; color: #3a5378; }
+  .tile .dwin { float: right; font-size: 21px; font-weight: 800; color: #8796ad; margin-top: 4px; }
+  .duty .dlines div { font-size: 28px; font-weight: 900; line-height: 1.2; white-space: nowrap; }
+  .duty .ext { font-size: 22px; }
   .badge { display: inline-block; padding: 2px 14px; border-radius: 20px; color: #fff; font-size: 24px; font-weight: 800; }
 
   /* ---- 일출/일몰 ---- */
@@ -92,16 +99,16 @@
   .sun .day { text-align: center; font-size: 26px; font-weight: 700; color: #3a5378; margin-top: 8px; }
 
   /* ---- 시간별 / 주간 ---- */
-  .sec-title { font-size: 34px; font-weight: 900; color: #0b2e66; margin: 12px 0 8px 6px; }
+  .sec-title { font-size: 34px; font-weight: 900; color: #0b2e66; margin: 10px 0 6px 6px; }
   .sec-title span { font-size: 24px; color: #5b6f8c; font-weight: 700; margin-left: 10px; }
   .hourly { background: #fff; border-radius: 32px; padding: 10px 10px; box-shadow: 0 8px 22px rgba(16, 60, 120, .10); }
   .hourly .h { -webkit-flex: 1; flex: 1; text-align: center; }
   .hourly .h .t { font-size: 26px; font-weight: 800; color: #5b6f8c; }
-  .hourly .h svg { width: 58px; height: 58px; margin: 0; }
+  .hourly .h svg { width: 52px; height: 52px; margin: 0; }
   .hourly .h .v { font-size: 36px; font-weight: 900; }
   .hourly .h .p { font-size: 23px; font-weight: 800; color: #1e88ff; margin-top: 2px; }
   .daily { background: #fff; border-radius: 32px; padding: 8px 34px; box-shadow: 0 8px 22px rgba(16, 60, 120, .10); }
-  .daily .d { height: 58px; border-bottom: 2px solid #eef2f8; }
+  .daily .d { height: 55px; border-bottom: 2px solid #eef2f8; }
   .daily .d:last-child { border-bottom: 0; }
   .daily .d .n { width: 170px; font-size: 32px; font-weight: 900; }
   .daily .d .n.sun0 { color: #ff3d6e; } .daily .d .n.sat { color: #1e88ff; }
@@ -158,19 +165,19 @@
       <div class="ext" id="humExt">-</div>
     </div>
     <div class="tile" style="--c:#8a4dff">
-      <div class="lbl">미세먼지</div>
-      <div class="val" id="pm10">-</div>
-      <div class="ext" id="pm10Ext">-</div>
-    </div>
-    <div class="tile" style="--c:#ff3d9a">
-      <div class="lbl">초미세먼지</div>
-      <div class="val" id="pm25">-</div>
-      <div class="ext" id="pm25Ext">-</div>
+      <div class="lbl" style="font-size:24px">미세먼지 / 초미세먼지</div>
+      <div class="pmrow"><span class="pk">미세</span><b id="pm10">-</b><span class="pv" id="pm10Ext"></span></div>
+      <div class="pmrow"><span class="pk">초미세</span><b id="pm25">-</b><span class="pv" id="pm25Ext"></span></div>
     </div>
     <div class="tile" style="--c:#ff8a00">
       <div class="lbl">자외선</div>
       <div class="val" id="uv">-</div>
       <div class="ext" id="uvExt">-</div>
+    </div>
+    <div class="tile duty" id="dutyTile" style="--c:#00b386">
+      <div class="lbl">당직근무자<span class="dwin" id="dutyWin">17~08시</span></div>
+      <div class="dlines" id="dutyLines">-</div>
+      <div class="ext" id="dutyExt">&nbsp;</div>
     </div>
   </div>
 
@@ -199,7 +206,7 @@
 
 <script>
 /* ===================== 설정 ===================== */
-var APP_VERSION = '2026-12-16.13'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
+var APP_VERSION = '2026-12-29.1'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
 var CONFIG = {
   LAT: 34.7700,          // 위도 (영암군 삼호읍 나불로 235 부근)  ← kma.yml 의 LAT 와 같게
   LON: 126.4550,         // 경도
@@ -356,7 +363,7 @@ function getJSON(url, ok, fail) {
 
 var WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=' + CONFIG.LAT + '&longitude=' + CONFIG.LON +
   '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m' +
-  '&hourly=temperature_2m,weather_code,precipitation_probability,precipitation,is_day' +
+  '&hourly=temperature_2m,weather_code,precipitation_probability,precipitation,is_day,wind_speed_10m,relative_humidity_2m,apparent_temperature' +
   '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_sum,precipitation_probability_max,uv_index_max' +
   '&timezone=Asia%2FSeoul&wind_speed_unit=ms&forecast_days=7';
 var AQ_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + CONFIG.LAT + '&longitude=' + CONFIG.LON +
@@ -390,6 +397,7 @@ function refresh() {
 function buildModel() {
   var wx = DATA.wx, kma = DATA.kma, now = kstNow(), M = { hourly: [], daily: [] };
   var nowKey = kstKey(now), today = nowKey.substr(0, 10);
+  var vmap = {}, umap = {};
   var kOk = kma && kma.ncst && (now.getTime() - parseLocal(kma.ncst.time).getTime()) < CONFIG.KMA_MAX_AGE_MIN * 60000;
   M.kmaOk = kOk;
 
@@ -405,8 +413,8 @@ function buildModel() {
   if (kOk) {
     var c = kma.ncst, u0 = kma.ultra && kma.ultra[0];
     var vil = kma.vilage || [];
-    var vmap = {}; for (var i = 0; i < vil.length; i++) vmap[vil[i].time] = vil[i];
-    var umap = {}; for (i = 0; i < (kma.ultra || []).length; i++) umap[kma.ultra[i].time] = kma.ultra[i];
+    for (var i = 0; i < vil.length; i++) vmap[vil[i].time] = vil[i];
+    for (i = 0; i < (kma.ultra || []).length; i++) umap[kma.ultra[i].time] = kma.ultra[i];
     var dmap = {}; for (i = 0; i < (kma.daily || []).length; i++) dmap[kma.daily[i].date] = kma.daily[i];
     if (umap[nowKey]) u0 = umap[nowKey]; // 지금 시각의 초단기예보로 하늘상태 판단
 
@@ -494,6 +502,27 @@ function buildModel() {
     }
   }
 
+  // 앞으로 30시간 시간별 기온·풍속·체감 (기상청 우선, 빈 시각은 Open-Meteo)
+  M.series = [];
+  var oh = wx && wx.hourly, oidx = {};
+  if (oh && oh.wind_speed_10m) for (i = 0; i < oh.time.length; i++) oidx[oh.time[i]] = i;
+  var mon = now.getUTCMonth() + 1;
+  for (var sN = 0; sN < 30; sN++) {
+    var sk = kstKey(new Date(now.getTime() + sN * 3600000)), pt = null;
+    if (sN === 0 && M.cur) pt = { temp: M.cur.temp, wsd: M.cur.wsd, feels: M.cur.feels };
+    else if (kOk && (umap[sk] || vmap[sk])) {
+      var su = umap[sk], sv = vmap[sk];
+      var st2 = su ? num(su.T1H) : num(sv.TMP), sw = su ? num(su.WSD) : num(sv.WSD), sh = su ? num(su.REH) : num(sv.REH);
+      if (st2 === null && sv) st2 = num(sv.TMP);
+      if (sw === null && sv) sw = num(sv.WSD);
+      if (st2 !== null) pt = { temp: st2, wsd: sw, feels: feelsLike(st2, sw, sh, mon) };
+    } else if (oidx[sk] !== undefined) {
+      var oi2 = oidx[sk];
+      pt = { temp: oh.temperature_2m[oi2], wsd: oh.wind_speed_10m[oi2], feels: oh.apparent_temperature[oi2] };
+    }
+    if (pt && pt.temp !== null && pt.temp !== undefined) { pt.key = sk; M.series.push(pt); }
+  }
+
   // 미세먼지: 에어코리아 측정소 실측 → 없으면 Open-Meteo
   if (kma && kma.air && (kma.air.pm10 !== null || kma.air.pm25 !== null)) {
     M.air = { pm10: kma.air.pm10, pm25: kma.air.pm25, src: '에어코리아 ' + kma.air.station };
@@ -504,20 +533,41 @@ function buildModel() {
 }
 
 /* ===================== 옷차림·유의사항 ===================== */
-// 체감온도·풍속·강수·미세먼지·자외선으로 판단. 해당하는 것만 위험도 순으로 최대 4개
+function hh00(key) { return key.substr(11, 2) + ':00'; }
+// 시간별 자료에서 조건이 이어지는 구간과 그 안의 최대/최소값
+// 여러 구간이면 가장 심한 값(최저/최대)이 들어 있는 구간을 고름
+function firstRun(list, test, val, wantMin) {
+  var runs = [], cur = null, run = null;
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i];
+    if (test(p)) {
+      var v = val(p);
+      if (!cur) { cur = { from: p.key, to: p.key, v: v }; runs.push(cur); }
+      else { cur.to = p.key; if (wantMin ? v < cur.v : v > cur.v) cur.v = v; }
+    } else cur = null;
+  }
+  for (i = 0; i < runs.length; i++) if (!run || (wantMin ? runs[i].v < run.v : runs[i].v > run.v)) run = runs[i];
+  if (run) run.text = hh00(run.from) + '~' + hh00(kstKey(new Date(parseLocal(run.to).getTime() + 3600000))); // 끝 시각은 마지막 해당 시각 + 1시간
+  return run;
+}
+// 체감온도·풍속·강수·미세먼지·자외선으로 판단. 바람·추위·더위는 앞으로 24시간 예보에서 구간과 최저/최대값 표시
 function advice(M) {
   var c = M.cur, f = c.feels !== null ? c.feels : c.temp, tips = [];
   var outfit = f < 5 ? '두꺼운 패딩 · 장갑 · 목도리' : f < 12 ? '코트 · 경량패딩' : f < 20 ? '자켓 · 가디건' : f < 28 ? '얇은 긴팔 · 반팔' : '반팔 · 통풍 잘 되는 옷';
-  var w = Math.max(c.windMax || 0, c.wsd || 0, c.gust || 0);
-  // 바람 (조선소 현장 기준)
-  if (w >= 14) tips.push(['danger', '강풍 경고 · 옥외 고소작업 중지 검토']);
-  else if (w >= 10) tips.push(['danger', '고소·크레인 작업 주의']);
-  if (w >= 7) tips.push(['warn', '현장 구조물 고박 확인']);
-  // 추위·더위 (체감온도)
-  if (f <= -10) tips.push(['danger', '한파 · 옥외작업 휴식 강화']);
-  else if (f <= 0) tips.push(['warn', '한랭질환 주의 · 보온']);
-  if (f >= 33) tips.push(['danger', '폭염 경고 · 물·그늘·휴식']);
-  else if (f >= 31) tips.push(['warn', '온열질환 주의 · 물·그늘·휴식']);
+  var S = (M.series || []).slice(0, 24);
+  var fv = function (p) { return p.feels !== null && p.feels !== undefined ? p.feels : p.temp; };
+  // 바람 (조선소 현장 기준: 7 고박, 10 고소·크레인, 14 강풍)
+  var wr = firstRun(S, function (p) { return (p.wsd || 0) >= 7; }, function (p) { return p.wsd; });
+  if (wr) {
+    var lv = wr.v >= 14 ? ['danger', '강풍 경고'] : wr.v >= 10 ? ['danger', '강풍 주의 · 고소·크레인'] : ['warn', '구조물 고박 확인'];
+    tips.push([lv[0], lv[1] + ' ' + wr.text + ' 최대 ' + r1(wr.v) + 'm/s']);
+  }
+  // 추위 (체감온도)
+  var cr = firstRun(S, function (p) { return fv(p) <= 0; }, fv, true);
+  if (cr) tips.push([cr.v <= -10 ? 'danger' : 'warn', (cr.v <= -10 ? '한파 · 옥외작업 휴식' : '한랭질환 주의') + ' ' + cr.text + ' 체감 ' + Math.round(cr.v) + '°']);
+  // 더위 (체감온도)
+  var hr = firstRun(S, function (p) { return fv(p) >= 31; }, fv);
+  if (hr) tips.push([hr.v >= 33 ? 'danger' : 'warn', (hr.v >= 33 ? '폭염 경고' : '온열질환 주의') + ' ' + hr.text + ' 체감 ' + Math.round(hr.v) + '°']);
   // 비·눈
   var ic = c.info[1], wet = ic === 'rain' || ic === 'snow' || ic === 'thunder' || (c.rain || 0) > 0;
   if (ic === 'snow' || (wet && c.temp !== null && c.temp <= 1)) tips.push(['warn', '눈·결빙 미끄럼 주의']);
@@ -529,6 +579,33 @@ function advice(M) {
   if (!c.night && M.uv !== null && M.uv >= 6) tips.push(['info', '자외선 높음 · 모자·선크림']);
   if (!tips.length) tips.push(['ok', '특이사항 없음 · 안전한 하루 되세요']);
   return { outfit: outfit, tips: tips.slice(0, 4) };
+}
+
+/* ===================== 당직근무자 (17시 ~ 익일 08시) ===================== */
+// 기온 0도 이하(0도 포함) → 동파방지조치, 풍속 7m/s 이상 → 강풍조치
+function duty(M) {
+  var now = kstNow(), h = now.getUTCHours();
+  var d = new Date(now.getTime()); d.setUTCMinutes(0, 0, 0);
+  var start, end;
+  if (h < 8) { start = d.getTime(); end = new Date(d.getTime()).setUTCHours(8); }
+  else {
+    var s17 = new Date(d.getTime()); s17.setUTCHours(17);
+    start = Math.max(d.getTime(), s17.getTime());
+    var e8 = new Date(d.getTime() + 86400000); e8.setUTCHours(8);
+    end = e8.getTime();
+  }
+  var minT = null, maxW = null, n = 0;
+  for (var i = 0; i < (M.series || []).length; i++) {
+    var p = M.series[i], t = parseLocal(p.key).getTime();
+    if (t < start || t >= end) continue;
+    n++;
+    if (minT === null || p.temp < minT) minT = p.temp;
+    if (p.wsd !== null && p.wsd !== undefined && (maxW === null || p.wsd > maxW)) maxW = p.wsd;
+  }
+  var acts = [];
+  if (maxW !== null && maxW >= 7) acts.push(['#e0124a', '강풍조치 확인']);
+  if (minT !== null && minT <= 0) acts.push(['#1e5bff', '동파방지조치 확인']);
+  return { win: h < 8 ? '~08시' : '17~08시', acts: acts, minT: minT, maxW: maxW, n: n };
 }
 
 /* ===================== 그리기 ===================== */
@@ -574,16 +651,24 @@ function draw() {
   $('hum').innerHTML = (c.hum === null ? '-' : Math.round(c.hum)) + '<small>%</small>';
   $('humExt').innerHTML = c.hum === null ? '-' : c.hum < 30 ? '건조함' : c.hum > 80 ? '매우 습함' : '쾌적';
 
-  // 미세먼지
+  // 미세먼지 / 초미세먼지 (한 칸)
   if (M.air) {
     var a = [['pm10', M.air.pm10, 10], ['pm25', M.air.pm25, 25]];
     for (var i = 0; i < 2; i++) {
       if (a[i][1] === null || a[i][1] === undefined) continue;
       var g = pmGrade(Math.round(a[i][1]), a[i][2]);
-      $(a[i][0]).innerHTML = '<span style="color:' + g[1] + '">' + g[0] + '</span>';
-      $(a[i][0] + 'Ext').innerHTML = Math.round(a[i][1]) + ' ㎍/㎥';
+      $(a[i][0]).innerHTML = g[0]; $(a[i][0]).style.color = g[1];
+      $(a[i][0] + 'Ext').innerHTML = Math.round(a[i][1]) + '㎍';
     }
   }
+  // 당직근무자
+  var D = duty(M), dl2 = '';
+  $('dutyWin').innerHTML = D.win;
+  if (D.acts.length) for (var di = 0; di < D.acts.length; di++) dl2 += '<div style="color:' + D.acts[di][0] + '">' + D.acts[di][1] + '</div>';
+  else dl2 = '<div style="color:#00875f">특이사항 없음</div>';
+  $('dutyLines').innerHTML = dl2;
+  $('dutyTile').style.setProperty('--c', D.acts.length ? (D.acts[0][0]) : '#00b386');
+  $('dutyExt').innerHTML = D.n ? '최저 ' + Math.round(D.minT) + '° · 최대 ' + (D.maxW === null ? '-' : r1(D.maxW)) + 'm/s' : '예보 자료 없음';
   // 자외선
   if (M.uv !== null && M.uv !== undefined) { var ug = uvGrade(M.uv); $('uv').innerHTML = '<span style="color:' + ug[1] + '">' + ug[0] + '</span>'; $('uvExt').innerHTML = '오늘 최대 ' + r1(M.uv); }
 
