@@ -243,6 +243,12 @@ async function main() {
   const dutyDate = `${dk.getUTCFullYear()}-${pad(dk.getUTCMonth() + 1)}-${pad(dk.getUTCDate())}`;
   const dutyName = dutyFor(dutyDate);
   out.duty = dutyName ? { date: dutyDate, name: dutyName } : null;
+  {
+    // 명단 점검용 로그: 이름은 찍지 않고 줄 수와 기간만
+    const ds = (process.env.DUTY_ROSTER || '').split(/\r?\n/).map(l => (l.trim().match(/^(\d{4})[-.\/]\s*(\d{1,2})[-.\/]\s*(\d{1,2})\.?\s+\S/) || [])).filter(m => m.length)
+      .map(m => `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`).sort();
+    console.log(`당직 명단 ${ds.length}일${ds.length ? ` (${ds[0]} ~ ${ds[ds.length - 1]})` : ''} · ${dutyDate} 당직자 ${dutyName ? '있음' : '없음'}`);
+  }
 
   writeFileSync(OUT, JSON.stringify(out));
   console.log(`격자 ${nx},${ny} · 실황 ${out.bases.ncst || '없음'} · 초단기 ${out.bases.ultra || '없음'} · 단기 ${out.bases.vilage || '없음'} · 미세먼지 ${out.air ? out.air.station : '없음'}`);
