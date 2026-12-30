@@ -312,7 +312,7 @@
 
 <script>
 /* ===================== 설정 ===================== */
-var APP_VERSION = '2026-12-31.2'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
+var APP_VERSION = '2026-12-31.3'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
 var CONFIG = {
   LAT: 34.7700,          // 위도 (영암군 삼호읍 나불로 235 부근)  ← kma.yml 의 LAT 와 같게
   LON: 126.4550,         // 경도
@@ -1016,14 +1016,13 @@ function windowScene(kind, night, golden, wsd, vec, temp, W, mode, geo) {
   o += '</g>';
   // 창틀
   if (card) {
-    // 창살: 글자를 가로지르지 않게 아이콘과 기온 사이, 글자 오른쪽, 날씨 이름과 체감 줄 사이에 둠
-    function vbar(x) { return '<rect x="' + (x + 2) + '" y="10" width="9" height="' + (H - 20) + '" fill="#06162e" opacity=".18"/><rect x="' + x + '" y="8" width="9" height="' + (H - 16) + '" fill="#fff"/>'; }
-    var v1 = geo.v1 ? Math.round(W * geo.v1) : 0, v2 = Math.round(W * Math.max(.78, geo.v2 || 0)), hy = geo.h1 ? Math.round(H * geo.h1) : 0;
-    o += '<rect x="6" y="6" width="' + (W - 12) + '" height="' + (H - 12) + '" rx="34" fill="none" stroke="#ffffff" stroke-width="12"/>' +
+    // 창살: 보통 창문처럼 가운데 가로 1개 + 세로 2개(3등분). 글자 뒤에 깔리고 살짝 투명하게
+    var bars = '', vx = [Math.round(W / 3) - 4, Math.round(W * 2 / 3) - 4], hy = Math.round(H / 2) - 4;
+    bars += '<rect x="8" y="' + (hy + 2) + '" width="' + (W - 16) + '" height="8" fill="#06162e" opacity=".15"/><rect x="8" y="' + hy + '" width="' + (W - 16) + '" height="8" fill="#fff"/>';
+    for (i = 0; i < vx.length; i++) bars += '<rect x="' + (vx[i] + 2) + '" y="8" width="8" height="' + (H - 16) + '" fill="#06162e" opacity=".15"/><rect x="' + vx[i] + '" y="8" width="8" height="' + (H - 16) + '" fill="#fff"/>';
+    o += '<g opacity=".78">' + bars + '</g>' +
+      '<rect x="6" y="6" width="' + (W - 12) + '" height="' + (H - 12) + '" rx="34" fill="none" stroke="#ffffff" stroke-width="12"/>' +
       '<rect x="13" y="13" width="' + (W - 26) + '" height="' + (H - 26) + '" rx="28" fill="none" stroke="#06162e" stroke-opacity=".18" stroke-width="2"/>';
-    if (hy) o += '<rect x="10" y="' + (hy + 2) + '" width="' + (W - 20) + '" height="8" fill="#06162e" opacity=".18"/><rect x="8" y="' + hy + '" width="' + (W - 16) + '" height="8" fill="#fff"/>';
-    if (v1) o += vbar(v1 - 4);
-    if (v2 < W * .9) o += vbar(v2) + '<rect x="' + (v2 - 4) + '" y="' + Math.round(H * .38) + '" width="17" height="34" rx="6" fill="#dfe6ee" stroke="#9fb0c2" stroke-width="2"/>'; // 손잡이
   } else {
     o += '<rect x="6" y="6" width="388" height="240" rx="18" fill="none" stroke="#ffffff" stroke-width="12"/>' +
       '<rect x="196" y="12" width="8" height="228" fill="#fff"/><rect x="12" y="122" width="376" height="7" fill="#fff"/>' +
@@ -1038,17 +1037,7 @@ function drawWindow(M) {
     golden = Math.abs(t - r) < 45 * 60000 || Math.abs(t - st) < 45 * 60000;
   }
   var hero = $('hero'), W = HERO_CARD ? Math.round(262 * hero.offsetWidth / Math.max(1, hero.offsetHeight)) : 400, geo = {};
-  if (HERO_CARD) {
-    // 창살 자리: 글자·아이콘 위치를 재서 그 사이에 둠
-    var hb = hero.getBoundingClientRect();
-    function box(el) { var rg = document.createRange(); rg.selectNodeContents(el); return rg.getBoundingClientRect(); }
-    var tb = box($('feels').parentNode), ib = $('heroIcon').getBoundingClientRect(), cb = box($('cond')), fb = box($('feels'));
-    function f(v) { return Math.round(v * 1000) / 1000; }
-    geo.v1 = f(((ib.right + tb.left) / 2 - hb.left) / hb.width);
-    geo.v2 = f((tb.right - hb.left) / hb.width + .03);
-    geo.h1 = f(((cb.bottom + fb.top) / 2 - hb.top) / hb.height - .016);
-  }
-  var mxf = [geo.v1, geo.v2, geo.h1].join(',');
+  var mxf = '';
   var key = [c.info[1], c.night, golden, Math.round(c.wsd || 0), c.vec !== null && c.vec < 180, c.temp !== null && c.temp <= 0, W, LAYOUT, mxf].join('|');
   if (key === winKey) return; // 같은 풍경이면 다시 그리지 않음 (애니메이션이 끊기지 않게)
   winKey = key;
