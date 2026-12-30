@@ -117,7 +117,12 @@
   .tile .dwin { float: right; font-size: 21px; font-weight: 800; color: #8796ad; margin-top: 4px; }
   .duty .dlines div { font-size: 28px; font-weight: 900; line-height: 1.2; white-space: nowrap; }
   .duty .ext { font-size: 22px; }
-  .dname { margin-left: 10px; padding: 0 10px; border-radius: 8px; background: #fff0a6; color: #10233f; font-weight: 900; }
+  .dname { margin-left: 8px; padding: 0 9px; border-radius: 8px; background: #fff0a6; color: #10233f; font-weight: 900; white-space: nowrap; }
+  .dname small { font-size: .78em; font-weight: 800; color: #5b4a00; margin-right: 5px; }
+  .tile.duty { padding-left: 24px; padding-right: 14px; }
+  .duty .lbl { white-space: nowrap; letter-spacing: -.5px; font-size: 24px; }
+  .duty .dname { font-size: 26px; margin-left: 6px; padding: 0 8px; }
+  .duty .dname small { font-size: .72em; margin-right: 4px; }
   .dname:empty { display: none; }
   .badge { display: inline-block; padding: 2px 14px; border-radius: 20px; color: #fff; font-size: 24px; font-weight: 800; }
 
@@ -312,7 +317,7 @@
 
 <script>
 /* ===================== 설정 ===================== */
-var APP_VERSION = '2026-12-31.3'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
+var APP_VERSION = '2026-12-31.4'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
 var CONFIG = {
   LAT: 34.7700,          // 위도 (영암군 삼호읍 나불로 235 부근)  ← kma.yml 의 LAT 와 같게
   LON: 126.4550,         // 경도
@@ -839,7 +844,9 @@ function draw() {
   // 당직근무자 (08시 전에는 전날 밤 당직자). 명단은 GitHub 비밀값에 있고 weather.json 에는 그날 한 명만 들어옴
   var D = duty(M), dl2 = '';
   var dk = kstKey(new Date(kstNow().getTime() - 8 * 3600000)).substr(0, 10);
-  $('dutyName').innerHTML = DATA.kma && DATA.kma.duty && DATA.kma.duty.date === dk ? DATA.kma.duty.name : '';
+  var dn = DATA.kma && DATA.kma.duty && DATA.kma.duty.date === dk ? String(DATA.kma.duty.name).replace(/[<>&"]/g, '') : '';
+  var dm = dn.match(/^(\S+)\s+(\S+)$/); // "선임 차준혁" → 호칭은 작게, 이름은 크게
+  $('dutyName').innerHTML = dm && dm[1] !== '당직자' ? '<small>' + dm[1] + '</small>' + dm[2] : dn;
   if (D.acts.length) for (var di = 0; di < D.acts.length; di++) dl2 += '<div style="color:' + D.acts[di][0] + '">' + D.acts[di][1] + '</div>';
   else dl2 = '<div style="color:#00875f">특이사항 없음</div>';
   $('dutyLines').innerHTML = dl2;
