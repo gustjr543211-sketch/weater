@@ -208,7 +208,7 @@
 
 <script>
 /* ===================== 설정 ===================== */
-var APP_VERSION = '2026-12-30.1'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
+var APP_VERSION = '2026-12-30.2'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
 var CONFIG = {
   LAT: 34.7700,          // 위도 (영암군 삼호읍 나불로 235 부근)  ← kma.yml 의 LAT 와 같게
   LON: 126.4550,         // 경도
@@ -763,8 +763,8 @@ function checkVersion() {
 /* ===================== 시작 ===================== */
 (function start() {
   if (DATA.wx || DATA.kma) draw();
-  // 재생목록에서 이 페이지가 자주 다시 열려도 매번 부르지 않도록, 캐시가 새로우면 그대로 사용
-  if (!DATA.ts || Date.now() - DATA.ts > CONFIG.REFRESH_MIN * 60000) refresh();
+  // 새로 열거나 F5 를 누르면 바로 최신 자료를 받음 (1분 안에 다시 열린 경우만 캐시 사용)
+  if (!DATA.ts || Date.now() - DATA.ts > 60000) refresh();
   setInterval(refresh, CONFIG.REFRESH_MIN * 60000);
   setInterval(function () { if (DATA.wx || DATA.kma) draw(); }, 60000); // 시간별·일출 진행바 갱신
   checkVersion();
