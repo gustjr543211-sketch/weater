@@ -8,7 +8,7 @@
 //   AIR_STATIONS 미세먼지 측정소 이름, 쉼표로 여러 개 (앞에서부터 값이 있는 곳 사용)
 //   OUT          출력 파일 경로 (기본: weather.json)
 
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 
 const RAW_KEY = (process.env.KMA_KEY || '').trim();
 const KEY = RAW_KEY.includes('%') ? decodeURIComponent(RAW_KEY) : RAW_KEY;
@@ -17,6 +17,19 @@ const LON = parseFloat(process.env.LON || '126.3922');
 const AREA_NAME = process.env.AREA_NAME || '목포';
 const AIR_STATIONS = (process.env.AIR_STATIONS || '용당동,부흥동,연산동').split(',').map(s => s.trim()).filter(Boolean);
 const OUT = process.env.OUT || 'weather.json';
+
+// 당직 명단: 한 줄에 "2027-01-04 김현석" 형식. Secret DUTY_ROSTER 우선, 없으면 저장소의 duty-roster.txt
+function dutyFor(dateStr) {
+  let text = process.env.DUTY_ROSTER || '';
+  if (!text.trim() && existsSync('duty-roster.txt')) text = readFileSync('duty-roster.txt', 'utf8');
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.trim().match(/^(\d{4})[-.\/]\s*(\d{1,2})[-.\/]\s*(\d{1,2})\.?\s+(\S.*)$/);
+    if (!m) continue;
+    const d = `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+    if (d === dateStr) return m[4].trim();
+  }
+  return null;
+}
 
 const BASE = 'https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0';
 const AIR = 'https://apis.data.go.kr/B552584/ArpltnInforInqireSvc';
@@ -225,6 +238,12 @@ async function main() {
     console.log('기상청 자료를 하나도 받지 못해 이번에는 올리지 않습니다.\n' + errors.join('\n'));
     return;
   }
+  // 오늘 당직자 (08시 전에는 전날 밤 당직자). 명단 전체가 아니라 그날 한 명만 내보냄
+  const dk = kst(now - 8 * 3600e3);
+  const dutyDate = `${dk.getUTCFullYear()}-${pad(dk.getUTCMonth() + 1)}-${pad(dk.getUTCDate())}`;
+  const dutyName = dutyFor(dutyDate);
+  out.duty = dutyName ? { date: dutyDate, name: dutyName } : null;
+
   writeFileSync(OUT, JSON.stringify(out));
   console.log(`격자 ${nx},${ny} · 실황 ${out.bases.ncst || '없음'} · 초단기 ${out.bases.ultra || '없음'} · 단기 ${out.bases.vilage || '없음'} · 미세먼지 ${out.air ? out.air.station : '없음'}`);
   if (errors.length) console.log('경고:\n' + errors.join('\n'));
