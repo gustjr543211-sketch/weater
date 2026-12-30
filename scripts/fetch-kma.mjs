@@ -260,6 +260,7 @@ async function main() {
   const dutyDate = `${dk.getUTCFullYear()}-${pad(dk.getUTCMonth() + 1)}-${pad(dk.getUTCDate())}`;
   const dutyName = await dutyFor(dutyDate);
   out.duty = dutyName ? { date: dutyDate, name: dutyName } : null;
+  out.dutySrc = rosterInfo || 'Secret 명단'; // 이름 없이 출처만 (점검용)
   {
     // 명단 점검용 로그: 이름은 찍지 않고 날짜 수와 기간만
     const ds = [...new Set(rosterDays(await loadRoster()).map(d => d[0]))].sort();
