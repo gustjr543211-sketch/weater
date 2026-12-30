@@ -18,17 +18,34 @@ const AREA_NAME = process.env.AREA_NAME || '목포';
 const AIR_STATIONS = (process.env.AIR_STATIONS || '용당동,부흥동,연산동').split(',').map(s => s.trim()).filter(Boolean);
 const OUT = process.env.OUT || 'weather.json';
 
-// 당직 명단: 한 줄에 "2027-01-04 김현석" 형식. Secret DUTY_ROSTER 우선, 없으면 저장소의 duty-roster.txt
-function dutyFor(dateStr) {
-  let text = process.env.DUTY_ROSTER || '';
-  if (!text.trim() && existsSync('duty-roster.txt')) text = readFileSync('duty-roster.txt', 'utf8');
+// 당직 명단: 한 줄에 "2027-01-04 김현석" 형식.
+// 1) duty/roster.enc.json (암호화된 명단, Secret DUTY_KEY 로 풀어 씀)  2) Secret DUTY_ROSTER
+// 같은 날짜가 둘 다 있으면 암호화 명단이 우선. 명단 전체는 어디에도 공개하지 않고 그날 한 명만 내보냄
+let rosterText = null, rosterInfo = '';
+async function loadRoster() {
+  if (rosterText !== null) return rosterText;
+  let enc = '';
+  if (process.env.DUTY_KEY && existsSync('duty/roster.enc.json')) {
+    try {
+      const { decrypt } = await import('./duty-crypto.mjs');
+      enc = decrypt(JSON.parse(readFileSync('duty/roster.enc.json', 'utf8')), process.env.DUTY_KEY);
+      rosterInfo = '암호화 명단 사용';
+    } catch (e) { rosterInfo = '암호화 명단을 풀지 못함(DUTY_KEY 확인)'; }
+  } else if (existsSync('duty/roster.enc.json')) rosterInfo = '암호화 명단 있음, DUTY_KEY 없음';
+  rosterText = enc + '\n' + (process.env.DUTY_ROSTER || '');
+  return rosterText;
+}
+function rosterDays(text) {
+  const out = [];
   for (const line of text.split(/\r?\n/)) {
     const m = line.trim().match(/^(\d{4})[-.\/]\s*(\d{1,2})[-.\/]\s*(\d{1,2})\.?\s+(\S.*)$/);
-    if (!m) continue;
-    const d = `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
-    if (d === dateStr) return m[4].trim();
+    if (m) out.push([`${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`, m[4].trim()]);
   }
-  return null;
+  return out;
+}
+async function dutyFor(dateStr) {
+  const hit = rosterDays(await loadRoster()).find(d => d[0] === dateStr);
+  return hit ? hit[1] : null;
 }
 
 const BASE = 'https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0';
@@ -241,13 +258,12 @@ async function main() {
   // 오늘 당직자 (08시 전에는 전날 밤 당직자). 명단 전체가 아니라 그날 한 명만 내보냄
   const dk = kst(now - 8 * 3600e3);
   const dutyDate = `${dk.getUTCFullYear()}-${pad(dk.getUTCMonth() + 1)}-${pad(dk.getUTCDate())}`;
-  const dutyName = dutyFor(dutyDate);
+  const dutyName = await dutyFor(dutyDate);
   out.duty = dutyName ? { date: dutyDate, name: dutyName } : null;
   {
-    // 명단 점검용 로그: 이름은 찍지 않고 줄 수와 기간만
-    const ds = (process.env.DUTY_ROSTER || '').split(/\r?\n/).map(l => (l.trim().match(/^(\d{4})[-.\/]\s*(\d{1,2})[-.\/]\s*(\d{1,2})\.?\s+\S/) || [])).filter(m => m.length)
-      .map(m => `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`).sort();
-    console.log(`당직 명단 ${ds.length}일${ds.length ? ` (${ds[0]} ~ ${ds[ds.length - 1]})` : ''} · ${dutyDate} 당직자 ${dutyName ? '있음' : '없음'}`);
+    // 명단 점검용 로그: 이름은 찍지 않고 날짜 수와 기간만
+    const ds = [...new Set(rosterDays(await loadRoster()).map(d => d[0]))].sort();
+    console.log(`당직 명단 ${ds.length}일${ds.length ? ` (${ds[0]} ~ ${ds[ds.length - 1]})` : ''} · ${rosterInfo || 'Secret 명단만'} · ${dutyDate} 당직자 ${dutyName ? '있음' : '없음'}`);
   }
 
   writeFileSync(OUT, JSON.stringify(out));

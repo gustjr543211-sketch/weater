@@ -25,6 +25,7 @@ jobs:
         env:
           KMA_KEY: ${{ secrets.KMA_KEY }}
           DUTY_ROSTER: ${{ secrets.DUTY_ROSTER }}
+          DUTY_KEY: ${{ secrets.DUTY_KEY }}       # 암호화된 당직 명단(duty/roster.enc.json)을 푸는 열쇠
           LAT: '34.7700'   # 영암군 삼호읍 나불로 235 부근
           LON: '126.4550'
           AREA_NAME: '영암 삼호읍'
