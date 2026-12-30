@@ -15,11 +15,13 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
 
-      - name: 기상청·에어코리아 자료 받기
+      # GitHub 예약 실행은 실제로 30~60분 간격으로만 돌고, 기상청 서버가 해외(GitHub) 접속을 가끔 끊음.
+      # 그래서 한 번 돌 때 약 25분 동안 10분 간격으로 받고, 실패하면 2분 뒤 다시 시도함
+      - name: 기상청·에어코리아 자료 받아서 data 브랜치에 올리기
         env:
           KMA_KEY: ${{ secrets.KMA_KEY }}
           DUTY_ROSTER: ${{ secrets.DUTY_ROSTER }}
@@ -28,19 +30,24 @@ jobs:
           AREA_NAME: '영암 삼호읍'
           AIR_STATIONS: '대불,용당동,부흥동'   # 대불산단 측정소가 공장과 가장 가까움
           OUT: ${{ runner.temp }}/weather.json
-        run: node scripts/fetch-kma.mjs
-
-      - name: data 브랜치에 weather.json 올리기
-        env:
           TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          if [ ! -f "$RUNNER_TEMP/weather.json" ]; then echo '새 자료 없음, 건너뜀'; exit 0; fi
-          mkdir -p "$RUNNER_TEMP/pub" && mv "$RUNNER_TEMP/weather.json" "$RUNNER_TEMP/pub/"
-          cd "$RUNNER_TEMP/pub"
-          git init -q -b data
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add weather.json
-          git commit -q -m "weather $(date -u +%FT%TZ)"
-          git push -q -f "https://x-access-token:${TOKEN}@github.com/${REPO}.git" data
+          upload() {
+            rm -rf "$RUNNER_TEMP/pub" && mkdir -p "$RUNNER_TEMP/pub" && mv "$OUT" "$RUNNER_TEMP/pub/"
+            ( cd "$RUNNER_TEMP/pub"
+              git init -q -b data
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add weather.json
+              git commit -q -m "weather $(date -u +%FT%TZ)"
+              git push -q -f "https://x-access-token:${TOKEN}@github.com/${REPO}.git" data ) && echo '올림' || echo '올리기 실패'
+          }
+          end=$((SECONDS + 1500))
+          while :; do
+            rm -f "$OUT"
+            node scripts/fetch-kma.mjs || true
+            if [ -f "$OUT" ]; then upload; wait=600; else wait=120; fi
+            if [ $((SECONDS + wait)) -gt $end ]; then break; fi
+            sleep $wait
+          done
