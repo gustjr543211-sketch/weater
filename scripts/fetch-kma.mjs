@@ -255,11 +255,17 @@ async function main() {
     console.log('기상청 자료를 하나도 받지 못해 이번에는 올리지 않습니다.\n' + errors.join('\n'));
     return;
   }
-  // 오늘 당직자 (08시 전에는 전날 밤 당직자). 명단 전체가 아니라 그날 한 명만 내보냄
-  const dk = kst(now - 8 * 3600e3);
-  const dutyDate = `${dk.getUTCFullYear()}-${pad(dk.getUTCMonth() + 1)}-${pad(dk.getUTCDate())}`;
+  // 당직자는 자정(0시, 한국시간) 기준. 오늘·명일 두 사람만 내보냄 (명단 전체는 공개하지 않음)
+  // 22시 이후에는 모레 사람도 미리 넣어, 자정에 자료 갱신이 늦어도 화면이 바로 넘어가게 함
+  const ymdK = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+  const dk = kst(now), dutyDate = ymdK(dk);
   const dutyName = await dutyFor(dutyDate);
   out.duty = dutyName ? { date: dutyDate, name: dutyName } : null;
+  out.dutyList = [];
+  for (let i = 0; i < (dk.getUTCHours() >= 22 ? 3 : 2); i++) {
+    const d = ymdK(kst(now + i * 24 * 3600e3)), n = await dutyFor(d);
+    if (n) out.dutyList.push({ date: d, name: n });
+  }
   out.dutySrc = rosterInfo || 'Secret 명단'; // 이름 없이 출처만 (점검용)
   {
     // 명단 점검용 로그: 이름은 찍지 않고 날짜 수와 기간만
