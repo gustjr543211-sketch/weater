@@ -120,6 +120,11 @@
   .dname { margin-left: 8px; padding: 0 9px; border-radius: 8px; background: #fff0a6; color: #10233f; font-weight: 900; white-space: nowrap; }
   .dname small { font-size: .78em; font-weight: 800; color: #5b4a00; margin-right: 5px; }
   .tile.duty { padding-left: 24px; padding-right: 14px; }
+  .grid .tile:nth-child(n+4) { height: 178px; } /* 둘째 줄: 당직근무자 칸에 명일 당직자 줄이 들어감 */
+  .duty .dnext { font-size: 22px; font-weight: 800; color: #3a5378; white-space: nowrap; line-height: 1.25; }
+  .duty .dnext:empty { display: none; }
+  .duty .dnext .nk { display: inline-block; font-size: 18px; font-weight: 800; color: #fff; background: #8796ad; border-radius: 6px; padding: 0 7px; margin-right: 7px; vertical-align: 2px; line-height: 1.35; }
+  .duty .dnext small { font-size: .8em; margin-right: 4px; color: #5b6f8c; }
   .duty .lbl { white-space: nowrap; letter-spacing: -.5px; font-size: 24px; }
   .duty .dname { font-size: 26px; margin-left: 6px; padding: 0 8px; }
   .duty .dname small { font-size: .72em; margin-right: 4px; }
@@ -194,7 +199,10 @@
   .land #colL { -webkit-justify-content: space-between; justify-content: space-between; }
   .land .advice { margin-top: 0; }
   .land .grid { margin-top: 0; }
-  .land .tile { width: 364px; height: 136px; padding: 9px 24px 10px 28px; }
+  .land .tile { width: 364px; height: 128px; padding: 8px 24px 9px 28px; }
+  .land .grid .tile:nth-child(n+4) { height: 162px; }
+  .land .duty .dlines div { line-height: 1.15; }
+  .land .tile.duty { padding-left: 24px; padding-right: 14px; }
   .land .tile .lbl { font-size: 24px; }
   .land .tile .val { font-size: 46px; }
   .land .tile .val small { font-size: 26px; }
@@ -203,7 +211,7 @@
   .land .pmrow b { font-size: 30px; }
   .land .duty .dlines div { font-size: 25px; }
   .land .duty .ext { font-size: 20px; }
-  .land .sec-title { margin: 4px 0 6px 6px; font-size: 30px; }
+  .land .sec-title { margin: 2px 0 4px 6px; font-size: 30px; }
   .land .foot { padding-top: 6px; }
   .chart { background: #fff; border-radius: 32px; padding: 12px 18px 6px; box-shadow: 0 8px 22px rgba(16, 60, 120, .10); }
   .chart svg { display: block; width: 100%; }
@@ -213,7 +221,7 @@
   .week .w:last-child { border-right: 0; }
   .week .n { font-size: 26px; font-weight: 900; }
   .week .n.sun0 { color: #ff3d6e; } .week .n.sat { color: #1e88ff; }
-  .week svg { width: 50px; height: 50px; display: block; margin: 2px auto 0; }
+  .week svg { width: 44px; height: 44px; display: block; margin: 2px auto 0; }
   .week .c { font-size: 21px; font-weight: 700; color: #3a5378; white-space: nowrap; }
   .week .t { font-size: 28px; font-weight: 900; margin-top: 2px; }
   .week .t .lo { color: #1e88ff; } .week .t .hi { color: #ff5a1f; }
@@ -282,6 +290,7 @@
       <div class="lbl">당직근무자<span class="dname" id="dutyName"></span></div>
       <div class="dlines" id="dutyLines">-</div>
       <div class="ext" id="dutyExt">&nbsp;</div>
+      <div class="dnext" id="dutyNext"></div>
     </div>
   </div>
 
@@ -317,7 +326,7 @@
 
 <script>
 /* ===================== 설정 ===================== */
-var APP_VERSION = '2026-12-31.4'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
+var APP_VERSION = '2027-01-02.2'; // 페이지를 고치면 이 값과 version.txt 를 같이 올림
 var CONFIG = {
   LAT: 34.7700,          // 위도 (영암군 삼호읍 나불로 235 부근)  ← kma.yml 의 LAT 와 같게
   LON: 126.4550,         // 경도
@@ -841,12 +850,19 @@ function draw() {
       $(a[i][0] + 'Ext').innerHTML = Math.round(a[i][1]) + '㎍';
     }
   }
-  // 당직근무자 (08시 전에는 전날 밤 당직자). 명단은 GitHub 비밀값에 있고 weather.json 에는 그날 한 명만 들어옴
+  // 당직근무자: 동파·강풍 점검은 17시~다음 날 08시 예보 기준, 이름은 자정 기준
   var D = duty(M), dl2 = '';
-  var dk = kstKey(new Date(kstNow().getTime() - 8 * 3600000)).substr(0, 10);
-  var dn = DATA.kma && DATA.kma.duty && DATA.kma.duty.date === dk ? String(DATA.kma.duty.name).replace(/[<>&"]/g, '') : '';
-  var dm = dn.match(/^(\S+)\s+(\S+)$/); // "선임 차준혁" → 호칭은 작게, 이름은 크게
-  $('dutyName').innerHTML = dm && dm[1] !== '당직자' ? '<small>' + dm[1] + '</small>' + dm[2] : dn;
+  // 당직자 이름은 자정(0시) 기준: 오늘 + 명일. 자정에 자료가 늦어도 미리 받아 둔 날짜로 바로 넘어감
+  var dk = kstKey(kstNow()).substr(0, 10), dk1 = kstKey(new Date(kstNow().getTime() + 86400000)).substr(0, 10);
+  var K = DATA.kma || {}, DL = K.dutyList || (K.duty ? [K.duty] : []), dmp = {};
+  for (var q = 0; q < DL.length; q++) if (DL[q] && DL[q].date) dmp[DL[q].date] = DL[q].name;
+  function dutyHtml(n) {
+    n = n ? String(n).replace(/[<>&"]/g, '') : '';
+    var m = n.match(/^(\S+)\s+(\S+)$/); // "선임 차준혁" → 호칭은 작게, 이름은 크게
+    return m && m[1] !== '당직자' ? '<small>' + m[1] + '</small>' + m[2] : n;
+  }
+  $('dutyName').innerHTML = dutyHtml(dmp[dk]);
+  $('dutyNext').innerHTML = dmp[dk1] ? '<span class="nk">명일</span>' + dutyHtml(dmp[dk1]) : '';
   if (D.acts.length) for (var di = 0; di < D.acts.length; di++) dl2 += '<div style="color:' + D.acts[di][0] + '">' + D.acts[di][1] + '</div>';
   else dl2 = '<div style="color:#00875f">특이사항 없음</div>';
   $('dutyLines').innerHTML = dl2;
